@@ -1,0 +1,6 @@
+# Normalize line endings on checkin, keep checked-out copies as LF.
+* text=auto eol=lf
+
+# Binary files should never be touched.
+*.png binary
+*.jpg binary
