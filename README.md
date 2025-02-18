@@ -10,4 +10,19 @@ as code you can read to understand how the algorithms actually work.
 
 The only runtime dependency is NumPy.
 
-More documentation will land as the library grows.
+## Roadmap
+
+This project is being built up module by module. The rough plan:
+
+- [x] Project scaffolding (packaging, tests, docs)
+- [ ] Matrix norms and conditioning utilities
+- [ ] LU factorization and direct solvers
+- [ ] Cholesky factorization for SPD systems
+- [ ] QR factorization (Gram-Schmidt and Householder)
+- [ ] Iterative solvers (Jacobi, Gauss-Seidel, SOR, CG, GMRES)
+- [ ] Least squares and polynomial fitting
+- [ ] Eigenvalue solvers for symmetric matrices
+- [ ] Singular value decomposition and pseudoinverse
+- [ ] Benchmarks and runnable examples
+
+Each item gets its own tests as it lands.
