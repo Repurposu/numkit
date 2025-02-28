@@ -1,6 +1,6 @@
 """Utility helpers: input validation and test-matrix builders."""
 
-from .matrices import hilbert
+from .matrices import hilbert, tridiag, vandermonde
 from .validation import (
     as_float_array,
     require_same_rows,
@@ -14,4 +14,6 @@ __all__ = [
     "require_same_rows",
     "require_square",
     "require_vector",
+    "tridiag",
+    "vandermonde",
 ]
