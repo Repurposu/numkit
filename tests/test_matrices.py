@@ -78,3 +78,31 @@ def test_tridiag_rejects_mismatched_lengths():
         tridiag([1.0], [2.0, 3.0, 4.0], 1.0)
     with pytest.raises(ValueError):
         tridiag(1.0, [], 1.0)
+
+
+def test_random_spd_is_symmetric():
+    from numkit.utils import random_spd
+
+    a = random_spd(6, rng=0)
+    np.testing.assert_allclose(a, a.T)
+
+
+def test_random_spd_has_positive_eigenvalues():
+    from numkit.utils import random_spd
+
+    a = random_spd(8, rng=1, margin=0.5)
+    eigvals = np.linalg.eigvalsh(a)
+    assert np.all(eigvals > 0.5)
+
+
+def test_random_spd_is_reproducible():
+    from numkit.utils import random_spd
+
+    np.testing.assert_allclose(random_spd(5, rng=42), random_spd(5, rng=42))
+
+
+def test_random_spd_rejects_bad_size():
+    from numkit.utils import random_spd
+
+    with pytest.raises(ValueError):
+        random_spd(0)
