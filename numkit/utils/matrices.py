@@ -2,7 +2,7 @@
 
 import numpy as np
 
-__all__ = ["hilbert", "vandermonde", "tridiag"]
+__all__ = ["hilbert", "random_spd", "tridiag", "vandermonde"]
 
 
 def hilbert(n):
@@ -98,3 +98,32 @@ def tridiag(lower, diag, upper):
     if n > 1:
         out += np.diag(lower, k=-1) + np.diag(upper, k=1)
     return out
+
+
+def random_spd(n, rng=None, margin=1.0):
+    """Return a random symmetric positive definite matrix.
+
+    The matrix is built as ``M @ M.T / n + margin * I`` where ``M`` has
+    standard normal entries. The scaled Gram term is positive semidefinite
+    and the ``margin * I`` shift pushes every eigenvalue above ``margin``,
+    so the result is SPD by construction.
+
+    Parameters
+    ----------
+    n : int
+        Size of the matrix.
+    rng : numpy.random.Generator or int, optional
+        Random generator or seed for reproducible output.
+    margin : float, optional
+        Lower bound on the eigenvalues (default 1.0).
+
+    Returns
+    -------
+    numpy.ndarray
+        A symmetric positive definite ``n x n`` matrix.
+    """
+    if n < 1:
+        raise ValueError(f"n must be positive, got {n}")
+    rng = np.random.default_rng(rng)
+    m = rng.standard_normal((n, n))
+    return (m @ m.T) / n + margin * np.eye(n)
