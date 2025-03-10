@@ -4,7 +4,7 @@ import numpy as np
 
 from ..utils import as_float_array
 
-__all__ = ["norm_1", "norm_frobenius", "norm_inf"]
+__all__ = ["norm_1", "norm_2", "norm_frobenius", "norm_inf"]
 
 
 def norm_frobenius(a):
@@ -63,3 +63,30 @@ def norm_inf(a):
     """
     a = as_float_array(a, name="A")
     return float(np.abs(a).sum(axis=1).max())
+
+
+def norm_2(a):
+    """Return the spectral norm of ``a``.
+
+    The spectral norm is the largest singular value of ``a``: the maximum
+    factor by which the matrix can stretch a unit vector.
+
+    Computing it requires a singular value decomposition. For now we lean
+    on NumPy's SVD; once numkit has its own SVD implementation this should
+    switch over to it.
+
+    Parameters
+    ----------
+    a : array_like
+        Input matrix (2-D).
+
+    Returns
+    -------
+    float
+        Largest singular value of ``a``.
+    """
+    a = as_float_array(a, name="A")
+    if a.size == 0:
+        raise ValueError("A must be non-empty")
+    s = np.linalg.svd(a, compute_uv=False)
+    return float(s[0])
