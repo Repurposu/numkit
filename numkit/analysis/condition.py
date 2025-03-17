@@ -1,10 +1,10 @@
-"""Condition numbers for square and rectangular matrices."""
+"""Condition numbers and numerical rank for matrices."""
 
 import numpy as np
 
 from ..utils import as_float_array
 
-__all__ = ["cond"]
+__all__ = ["cond", "rank"]
 
 
 def cond(a, p=2):
@@ -50,3 +50,34 @@ def cond(a, p=2):
         inv = float(np.sqrt(np.sum(1.0 / (s * s))))
         return num * inv
     raise ValueError(f"unsupported norm {p!r}; use 2 or 'fro'")
+
+
+def rank(a, tol=None):
+    """Estimate the numerical rank of a matrix.
+
+    The rank is the number of singular values above a tolerance. Singular
+    values decay continuously for noisy data, so "rank" always depends on
+    what you consider zero; the default tolerance follows the same
+    convention as ``numpy.linalg.matrix_rank``.
+
+    Parameters
+    ----------
+    a : array_like
+        Input matrix (2-D).
+    tol : float, optional
+        Singular values larger than ``tol`` are counted. Defaults to
+        ``max(m, n) * eps * sigma_max``.
+
+    Returns
+    -------
+    int
+        Estimated numerical rank.
+    """
+    a = as_float_array(a, name="A")
+    # TODO: switch to the numkit SVD once it exists.
+    s = np.linalg.svd(a, compute_uv=False)
+    if s.size == 0:
+        return 0
+    if tol is None:
+        tol = max(a.shape) * np.finfo(float).eps * float(s[0])
+    return int(np.sum(s > tol))
