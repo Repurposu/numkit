@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from numkit.analysis import cond
+from numkit.analysis import cond, rank
 from numkit.utils import hilbert
 
 
@@ -23,8 +23,7 @@ def test_cond_of_hilbert_grows_with_size():
 
 
 def test_cond_of_hilbert_2_known_value():
-    # cond_2 of the 2x2 Hilbert matrix is exactly 19 + 4*sqrt(19)...
-    # numerically it is about 19.28.
+    # cond_2 of the 2x2 Hilbert matrix is about 19.28.
     assert cond(hilbert(2)) == pytest.approx(19.2814, rel=1e-3)
 
 
@@ -50,3 +49,31 @@ def test_cond_frobenius_variant():
 def test_cond_rejects_unknown_norm():
     with pytest.raises(ValueError):
         cond(np.eye(2), p=1)
+
+
+def test_rank_full_column_rank():
+    rng = np.random.default_rng(5)
+    a = rng.standard_normal((5, 3))
+    assert rank(a) == 3
+
+
+def test_rank_full_square():
+    assert rank(hilbert(4)) == 4
+
+
+def test_rank_deficient_by_construction():
+    rng = np.random.default_rng(6)
+    base = rng.standard_normal((6, 2))
+    third = 2.0 * base[:, 0] - base[:, 1]
+    a = np.column_stack([base, third])
+    assert rank(a) == 2
+
+
+def test_rank_of_zero_matrix():
+    assert rank(np.zeros((3, 4))) == 0
+
+
+def test_rank_custom_tol():
+    a = np.diag([1.0, 1e-12])
+    assert rank(a) == 2
+    assert rank(a, tol=1e-8) == 1
