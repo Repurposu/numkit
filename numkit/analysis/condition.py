@@ -1,10 +1,43 @@
-"""Condition numbers and numerical rank for matrices."""
+"""Condition numbers and numerical rank for matrices.
+
+A word of caution that motivates this module: floating point arithmetic
+does not know about exact linear algebra. A matrix whose determinant is
+mathematically nonzero can still be numerically singular for any practical
+purpose, and a "rank" computed in floating point always depends on the
+tolerance used to decide which singular values count as zero. The
+functions here expose those tolerances instead of hiding them.
+"""
 
 import numpy as np
 
 from ..utils import as_float_array
 
-__all__ = ["cond", "rank"]
+__all__ = ["cond", "rank", "singular_value_tol"]
+
+
+def singular_value_tol(sigma, m, n):
+    """Default tolerance for treating singular values as zero.
+
+    Follows the convention of ``numpy.linalg.matrix_rank``:
+    ``max(m, n) * eps * sigma_max`` where ``eps`` is machine precision
+    for float64.
+
+    Parameters
+    ----------
+    sigma : array_like
+        Singular values (any order; only the maximum matters).
+    m, n : int
+        Dimensions of the original matrix.
+
+    Returns
+    -------
+    float
+        The cutoff tolerance.
+    """
+    sigma = np.asarray(sigma, dtype=float)
+    if sigma.size == 0:
+        return 0.0
+    return max(m, n) * np.finfo(float).eps * float(sigma.max())
 
 
 def cond(a, p=2):
@@ -14,7 +47,8 @@ def cond(a, p=2):
     sensitively the solution of ``A x = b`` reacts to perturbations in the
     data. A large condition number means the problem is ill-conditioned:
     small relative errors in the input can become large relative errors in
-    the answer.
+    the answer. As a rule of thumb, if ``kappa(A) = 10**k`` you can lose
+    up to ``k`` decimal digits of accuracy just from solving the system.
 
     Parameters
     ----------
@@ -66,7 +100,7 @@ def rank(a, tol=None):
         Input matrix (2-D).
     tol : float, optional
         Singular values larger than ``tol`` are counted. Defaults to
-        ``max(m, n) * eps * sigma_max``.
+        ``max(m, n) * eps * sigma_max`` (see :func:`singular_value_tol`).
 
     Returns
     -------
@@ -79,5 +113,5 @@ def rank(a, tol=None):
     if s.size == 0:
         return 0
     if tol is None:
-        tol = max(a.shape) * np.finfo(float).eps * float(s[0])
+        tol = singular_value_tol(s, a.shape[0], a.shape[1])
     return int(np.sum(s > tol))
