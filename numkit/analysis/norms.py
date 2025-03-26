@@ -1,4 +1,12 @@
-"""Matrix norms implemented from their definitions."""
+"""Matrix norms implemented from their definitions.
+
+The induced norms (1-norm and infinity-norm) measure the largest factor by
+which the matrix can stretch a vector measured in the corresponding vector
+norm. The Frobenius norm instead treats the matrix as one long vector of
+entries, and the spectral norm is the true worst-case stretching factor
+over Euclidean unit vectors. These notions disagree in general, so every
+function is explicit about which one it computes.
+"""
 
 import numpy as np
 
