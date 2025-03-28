@@ -50,6 +50,14 @@ def cond(a, p=2):
     the answer. As a rule of thumb, if ``kappa(A) = 10**k`` you can lose
     up to ``k`` decimal digits of accuracy just from solving the system.
 
+    A matrix whose smallest singular value is at or below the default
+    tolerance (see :func:`singular_value_tol`) is treated as singular and
+    reported as ``numpy.inf``. Note that a mathematically singular matrix
+    stored in floating point rarely has an *exactly* zero singular value;
+    ``[[1, 2], [2, 4]]`` for example produces a tiny but nonzero one.
+    Without the threshold the condition number would be large but finite,
+    which is misleading.
+
     Parameters
     ----------
     a : array_like
@@ -61,7 +69,8 @@ def cond(a, p=2):
     Returns
     -------
     float
-        The condition number. ``numpy.inf`` if the matrix is singular.
+        The condition number. ``numpy.inf`` if the matrix is numerically
+        singular.
 
     Raises
     ------
@@ -73,12 +82,13 @@ def cond(a, p=2):
         raise ValueError("A must be non-empty")
     s = np.linalg.svd(a, compute_uv=False)
     smax, smin = float(s[0]), float(s[-1])
+    tol = singular_value_tol(s, a.shape[0], a.shape[1])
     if p == 2:
-        if smin == 0.0:
+        if smin <= tol:
             return np.inf
         return smax / smin
     if p == "fro":
-        if smin == 0.0:
+        if smin <= tol:
             return np.inf
         num = float(np.sqrt(np.sum(s * s)))
         inv = float(np.sqrt(np.sum(1.0 / (s * s))))

@@ -30,6 +30,19 @@ def test_cond_of_hilbert_2_known_value():
 def test_cond_singular_is_inf():
     a = np.array([[1.0, 2.0], [2.0, 4.0]])
     assert cond(a) == np.inf
+    assert cond(a, "fro") == np.inf
+
+
+def test_cond_tiny_but_nonzero_smallest_singular_value():
+    # mathematically singular, but the smallest singular value is a tiny
+    # positive float; cond must still report infinity
+    a = np.diag([1.0, 1e-18])
+    assert cond(a) == np.inf
+
+
+def test_cond_ill_conditioned_but_finite():
+    a = np.diag([1.0, 1e-12])
+    assert cond(a) == pytest.approx(1e12, rel=1e-6)
 
 
 def test_cond_rectangular():
