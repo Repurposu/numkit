@@ -3,3 +3,8 @@
 This subpackage collects the decompositions that most of numerical linear
 algebra is built on: LU, Cholesky, QR, eigendecompositions and the SVD.
 """
+
+from .lu import lu_decompose
+from .triangular import back_substitution, forward_substitution
+
+__all__ = ["back_substitution", "forward_substitution", "lu_decompose"]
