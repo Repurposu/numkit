@@ -14,7 +14,7 @@ import numpy as np
 from ..utils import require_same_rows, require_square, require_vector
 from .triangular import back_substitution, forward_substitution
 
-__all__ = ["lu_decompose", "lu_solve", "solve"]
+__all__ = ["determinant", "lu_decompose", "lu_solve", "solve"]
 
 
 def lu_decompose(a):
@@ -61,6 +61,52 @@ def lu_decompose(a):
         l[k + 1:, k] = multipliers
         u[k + 1:, k:] -= np.outer(multipliers, u[k, k:])
     return p, l, u
+
+
+def determinant(a):
+    """Compute the determinant of a square matrix via its LU factors.
+
+    Since ``P @ A = L @ U`` with ``det(L) = 1``, the determinant is the
+    product of the diagonal of ``U`` times the sign of the permutation
+    ``P``. This is far cheaper and more stable than cofactor expansion.
+
+    Parameters
+    ----------
+    a : array_like
+        Square input matrix.
+
+    Returns
+    -------
+    float
+        The determinant.
+    """
+    p, _, u = lu_decompose(a)
+    return _permutation_sign(p) * float(np.prod(np.diag(u)))
+
+
+def _permutation_sign(p):
+    """Sign of a permutation matrix, via its cycle decomposition.
+
+    A cycle of even length contributes a factor of -1 to the sign.
+    """
+    perm = np.argmax(p, axis=1)
+    sign = 1
+    visited = np.zeros(len(perm), dtype=bool)
+    for i in range(len(perm)):
+        if visited[i]:
+            continue
+        if perm[i] == i:
+            visited[i] = True
+            continue
+        length = 0
+        j = i
+        while not visited[j]:
+            visited[j] = True
+            j = perm[j]
+            length += 1
+        if length % 2 == 0:
+            sign *= -1
+    return sign
 
 
 def lu_solve(p, l, u, b):
