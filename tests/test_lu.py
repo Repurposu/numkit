@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from numkit.linalg import lu_decompose
+from numkit.linalg import lu_decompose, lu_solve, solve
 from numkit.utils import hilbert
 
 
@@ -54,3 +54,33 @@ def test_lu_pivots_when_needed():
 def test_lu_rejects_rectangular():
     with pytest.raises(ValueError):
         lu_decompose(np.ones((2, 3)))
+
+
+def test_lu_solve_matches_numpy():
+    rng = np.random.default_rng(4)
+    for n in range(1, 9):
+        a = rng.standard_normal((n, n)) + n * np.eye(n)
+        b = rng.standard_normal(n)
+        p, l, u = lu_decompose(a)
+        np.testing.assert_allclose(
+            lu_solve(p, l, u, b), np.linalg.solve(a, b), atol=1e-10
+        )
+
+
+def test_solve_matches_numpy_on_hilbert():
+    a = hilbert(5)
+    b = np.arange(1.0, 6.0)
+    np.testing.assert_allclose(solve(a, b), np.linalg.solve(a, b), rtol=1e-8)
+
+
+def test_solve_small_known_system():
+    a = np.array([[2.0, 1.0], [1.0, 3.0]])
+    b = np.array([3.0, 4.0])
+    np.testing.assert_allclose(solve(a, b), [1.0, 1.0])
+
+
+def test_solve_shape_errors():
+    with pytest.raises(ValueError):
+        solve(np.eye(3), np.ones(2))
+    with pytest.raises(ValueError):
+        solve(np.ones((2, 3)), np.ones(2))
