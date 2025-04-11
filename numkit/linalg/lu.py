@@ -11,9 +11,10 @@ Computations*.
 
 import numpy as np
 
-from ..utils import require_square
+from ..utils import require_same_rows, require_square, require_vector
+from .triangular import back_substitution, forward_substitution
 
-__all__ = ["lu_decompose"]
+__all__ = ["lu_decompose", "lu_solve", "solve"]
 
 
 def lu_decompose(a):
@@ -60,3 +61,48 @@ def lu_decompose(a):
         l[k + 1:, k] = multipliers
         u[k + 1:, k:] -= np.outer(multipliers, u[k, k:])
     return p, l, u
+
+
+def lu_solve(p, l, u, b):
+    """Solve ``A x = b`` given the factors of ``A``.
+
+    Uses the factorization ``P @ A = L @ U``: first apply the permutation
+    to ``b``, then sweep forward through ``L`` and backward through ``U``.
+
+    Parameters
+    ----------
+    p, l, u : numpy.ndarray
+        Factors as returned by :func:`lu_decompose`.
+    b : array_like
+        Right-hand side vector.
+
+    Returns
+    -------
+    numpy.ndarray
+        Solution vector ``x``.
+    """
+    b = require_vector(b, size=l.shape[0])
+    require_same_rows(p, b, names=("P", "b"))
+    y = forward_substitution(l, p @ b)
+    return back_substitution(u, y)
+
+
+def solve(a, b):
+    """Solve ``A x = b`` by LU factorization.
+
+    Parameters
+    ----------
+    a : array_like
+        Square coefficient matrix.
+    b : array_like
+        Right-hand side vector.
+
+    Returns
+    -------
+    numpy.ndarray
+        Solution vector ``x``.
+    """
+    a = require_square(a)
+    b = require_vector(b, size=a.shape[0])
+    p, l, u = lu_decompose(a)
+    return lu_solve(p, l, u, b)
