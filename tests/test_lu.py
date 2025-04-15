@@ -1,7 +1,8 @@
 import numpy as np
 import pytest
 
-from numkit.linalg import determinant, lu_decompose, lu_solve, solve
+from numkit.linalg import (determinant, inverse, lu_decompose,
+                             lu_solve, solve)
 from numkit.utils import hilbert
 
 
@@ -120,3 +121,22 @@ def test_determinant_flips_sign_with_row_swap():
     swapped = a.copy()
     swapped[[0, 2]] = swapped[[2, 0]]
     assert determinant(swapped) == pytest.approx(-determinant(a), rel=1e-12)
+
+
+def test_inverse_round_trip():
+    rng = np.random.default_rng(8)
+    a = rng.standard_normal((5, 5)) + 5 * np.eye(5)
+    ainv = inverse(a)
+    np.testing.assert_allclose(a @ ainv, np.eye(5), atol=1e-10)
+    np.testing.assert_allclose(ainv @ a, np.eye(5), atol=1e-10)
+
+
+def test_inverse_matches_numpy():
+    rng = np.random.default_rng(9)
+    a = rng.standard_normal((4, 4)) + 4 * np.eye(4)
+    np.testing.assert_allclose(inverse(a), np.linalg.inv(a), atol=1e-10)
+
+
+def test_inverse_of_diagonal():
+    a = np.diag([2.0, 4.0, 8.0])
+    np.testing.assert_allclose(inverse(a), np.diag([0.5, 0.25, 0.125]))
