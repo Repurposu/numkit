@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from numkit.linalg import lu_decompose, lu_solve, solve
+from numkit.linalg import determinant, lu_decompose, lu_solve, solve
 from numkit.utils import hilbert
 
 
@@ -84,3 +84,39 @@ def test_solve_shape_errors():
         solve(np.eye(3), np.ones(2))
     with pytest.raises(ValueError):
         solve(np.ones((2, 3)), np.ones(2))
+
+def test_determinant_known_values():
+    a = np.array([[2.0, 1.0], [1.0, 3.0]])
+    assert determinant(a) == pytest.approx(5.0)
+    b = np.array([[1.0, 2.0], [3.0, 4.0]])
+    assert determinant(b) == pytest.approx(-2.0)
+
+
+def test_determinant_of_identity():
+    assert determinant(np.eye(6)) == pytest.approx(1.0)
+
+
+def test_determinant_matches_numpy():
+    rng = np.random.default_rng(5)
+    for n in range(1, 8):
+        a = rng.standard_normal((n, n))
+        assert determinant(a) == pytest.approx(
+            np.linalg.det(a), rel=1e-9, abs=1e-12
+        )
+
+
+def test_determinant_is_multiplicative():
+    rng = np.random.default_rng(6)
+    a = rng.standard_normal((4, 4))
+    b = rng.standard_normal((4, 4))
+    assert determinant(a @ b) == pytest.approx(
+        determinant(a) * determinant(b), rel=1e-9
+    )
+
+
+def test_determinant_flips_sign_with_row_swap():
+    rng = np.random.default_rng(7)
+    a = rng.standard_normal((4, 4))
+    swapped = a.copy()
+    swapped[[0, 2]] = swapped[[2, 0]]
+    assert determinant(swapped) == pytest.approx(-determinant(a), rel=1e-12)
