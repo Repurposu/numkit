@@ -34,18 +34,20 @@ def lu_decompose(a):
     u : numpy.ndarray
         Upper triangular matrix.
 
-    Notes
-    -----
-    If a zero pivot is encountered the elimination of that column is
-    skipped, which leaves ``U`` singular. A later change will turn this
-    into an explicit error.
+    Raises
+    ------
+    numpy.linalg.LinAlgError
+        If the matrix is singular, i.e. a pivot at or below the working
+        tolerance is encountered. The tolerance scales with the size of
+        the entries of ``a``: ``n * eps * max|a_ij|``.
     """
     a = require_square(a)
     n = a.shape[0]
+    tol = n * np.finfo(float).eps * float(np.abs(a).max())
     l = np.eye(n)
     u = a.copy()
     p = np.eye(n)
-    for k in range(n - 1):
+    for k in range(n):
         pivot_row = k + int(np.argmax(np.abs(u[k:, k])))
         if pivot_row != k:
             u[[k, pivot_row], :] = u[[pivot_row, k], :]
@@ -55,8 +57,12 @@ def lu_decompose(a):
             if k > 0:
                 l[[k, pivot_row], :k] = l[[pivot_row, k], :k]
         pivot = u[k, k]
-        if pivot == 0.0:
-            continue
+        if abs(pivot) <= tol:
+            raise np.linalg.LinAlgError(
+                "matrix is singular (or numerically so)"
+            )
+        if k == n - 1:
+            break
         multipliers = u[k + 1:, k] / pivot
         l[k + 1:, k] = multipliers
         u[k + 1:, k:] -= np.outer(multipliers, u[k, k:])
