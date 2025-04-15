@@ -14,7 +14,7 @@ import numpy as np
 from ..utils import require_same_rows, require_square, require_vector
 from .triangular import back_substitution, forward_substitution
 
-__all__ = ["determinant", "lu_decompose", "lu_solve", "solve"]
+__all__ = ["determinant", "inverse", "lu_decompose", "lu_solve", "solve"]
 
 
 def lu_decompose(a):
@@ -63,27 +63,6 @@ def lu_decompose(a):
     return p, l, u
 
 
-def determinant(a):
-    """Compute the determinant of a square matrix via its LU factors.
-
-    Since ``P @ A = L @ U`` with ``det(L) = 1``, the determinant is the
-    product of the diagonal of ``U`` times the sign of the permutation
-    ``P``. This is far cheaper and more stable than cofactor expansion.
-
-    Parameters
-    ----------
-    a : array_like
-        Square input matrix.
-
-    Returns
-    -------
-    float
-        The determinant.
-    """
-    p, _, u = lu_decompose(a)
-    return _permutation_sign(p) * float(np.prod(np.diag(u)))
-
-
 def _permutation_sign(p):
     """Sign of a permutation matrix, via its cycle decomposition.
 
@@ -107,6 +86,27 @@ def _permutation_sign(p):
         if length % 2 == 0:
             sign *= -1
     return sign
+
+
+def determinant(a):
+    """Compute the determinant of a square matrix via its LU factors.
+
+    Since ``P @ A = L @ U`` with ``det(L) = 1``, the determinant is the
+    product of the diagonal of ``U`` times the sign of the permutation
+    ``P``. This is far cheaper and more stable than cofactor expansion.
+
+    Parameters
+    ----------
+    a : array_like
+        Square input matrix.
+
+    Returns
+    -------
+    float
+        The determinant.
+    """
+    p, _, u = lu_decompose(a)
+    return _permutation_sign(p) * float(np.prod(np.diag(u)))
 
 
 def lu_solve(p, l, u, b):
@@ -152,3 +152,32 @@ def solve(a, b):
     b = require_vector(b, size=a.shape[0])
     p, l, u = lu_decompose(a)
     return lu_solve(p, l, u, b)
+
+
+def inverse(a):
+    """Compute the inverse of a square matrix via LU factorization.
+
+    Each column of ``A^{-1}`` is the solution of ``A x = e_j``, so the
+    inverse is obtained by solving against every column of the identity,
+    reusing one factorization. This costs ``O(n^3)`` overall, like the
+    factorization itself.
+
+    Parameters
+    ----------
+    a : array_like
+        Square, nonsingular input matrix.
+
+    Returns
+    -------
+    numpy.ndarray
+        The inverse matrix.
+    """
+    a = require_square(a)
+    n = a.shape[0]
+    p, l, u = lu_decompose(a)
+    inv = np.empty((n, n))
+    for j in range(n):
+        e_j = np.zeros(n)
+        e_j[j] = 1.0
+        inv[:, j] = lu_solve(p, l, u, e_j)
+    return inv
