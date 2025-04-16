@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from ..utils import as_float_array, require_square, require_vector
+from ..utils import require_square, require_vector
 
 __all__ = ["back_substitution", "forward_substitution"]
 
@@ -10,8 +10,10 @@ __all__ = ["back_substitution", "forward_substitution"]
 def forward_substitution(l, b):
     """Solve ``L y = b`` for lower triangular ``L``.
 
-    Entries of ``y`` are computed top to bottom; each one only depends on
-    entries already known, which is what makes the sweep ``O(n^2)``.
+    This is the column-oriented form of the sweep: once ``y[i]`` is known,
+    its contribution is subtracted from every remaining equation in one
+    vectorized update. That does the same ``O(n^2)`` work as the row form
+    but with far fewer Python-level operations.
 
     Parameters
     ----------
@@ -29,16 +31,18 @@ def forward_substitution(l, b):
     l = require_square(l, name="L")
     n = l.shape[0]
     b = require_vector(b, size=n)
-    y = np.empty(n)
+    y = b.copy()
     for i in range(n):
-        y[i] = (b[i] - l[i, :i] @ y[:i]) / l[i, i]
+        y[i] /= l[i, i]
+        if i + 1 < n:
+            y[i + 1:] -= l[i + 1:, i] * y[i]
     return y
 
 
 def back_substitution(u, b):
     """Solve ``U x = b`` for upper triangular ``U``.
 
-    Entries of ``x`` are computed bottom to top, mirroring
+    Column-oriented sweep from the bottom up, mirroring
     :func:`forward_substitution`.
 
     Parameters
@@ -57,7 +61,9 @@ def back_substitution(u, b):
     u = require_square(u, name="U")
     n = u.shape[0]
     b = require_vector(b, size=n)
-    x = np.empty(n)
+    x = b.copy()
     for i in range(n - 1, -1, -1):
-        x[i] = (b[i] - u[i, i + 1:] @ x[i + 1:]) / u[i, i]
+        x[i] /= u[i, i]
+        if i > 0:
+            x[:i] -= u[:i, i] * x[i]
     return x
