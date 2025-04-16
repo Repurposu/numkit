@@ -140,3 +140,36 @@ def test_inverse_matches_numpy():
 def test_inverse_of_diagonal():
     a = np.diag([2.0, 4.0, 8.0])
     np.testing.assert_allclose(inverse(a), np.diag([0.5, 0.25, 0.125]))
+
+
+def test_singular_matrix_raises_in_decompose():
+    with pytest.raises(np.linalg.LinAlgError):
+        lu_decompose(np.array([[1.0, 2.0], [2.0, 4.0]]))
+
+
+def test_zero_matrix_raises():
+    with pytest.raises(np.linalg.LinAlgError):
+        lu_decompose(np.zeros((3, 3)))
+
+
+def test_singular_3x3_raises():
+    a = np.array(
+        [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0]]
+    )
+    with pytest.raises(np.linalg.LinAlgError):
+        lu_decompose(a)
+
+
+def test_singular_raises_through_solve_det_inverse():
+    a = np.array([[1.0, 2.0], [2.0, 4.0]])
+    with pytest.raises(np.linalg.LinAlgError):
+        solve(a, np.ones(2))
+    with pytest.raises(np.linalg.LinAlgError):
+        determinant(a)
+    with pytest.raises(np.linalg.LinAlgError):
+        inverse(a)
+
+
+def test_singular_1x1_raises():
+    with pytest.raises(np.linalg.LinAlgError):
+        lu_decompose(np.array([[0.0]]))
