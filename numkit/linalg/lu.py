@@ -66,6 +66,10 @@ def lu_decompose(a):
         multipliers = u[k + 1:, k] / pivot
         l[k + 1:, k] = multipliers
         u[k + 1:, k:] -= np.outer(multipliers, u[k, k:])
+        # the division/multiplication above does not cancel exactly in
+        # floating point; force the eliminated entries to zero so U is
+        # exactly upper triangular
+        u[k + 1:, k] = 0.0
     return p, l, u
 
 
