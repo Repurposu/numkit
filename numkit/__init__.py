@@ -8,3 +8,7 @@ numerical analysis course and grew into a small library.
 """
 
 __version__ = "0.1.0"
+
+from numkit.linalg import determinant, solve
+
+__all__ = ["determinant", "solve", "__version__"]
