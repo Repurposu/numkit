@@ -9,7 +9,7 @@ triangle of the matrix.
 
 import numpy as np
 
-from ..utils import require_square, require_vector
+from ..utils import require_square
 
 __all__ = ["cholesky"]
 
@@ -30,15 +30,27 @@ def cholesky(a):
     Raises
     ------
     ValueError
-        If the matrix is not symmetric or not positive definite.
+        If the matrix is not symmetric.
+    numpy.linalg.LinAlgError
+        If the matrix is not numerically positive definite. A diagonal
+        pivot at or below ``n * eps * max|a_ij|`` is treated as failure;
+        in exact arithmetic SPD matrices never hit this, but in floating
+        point a matrix that is merely positive *semidefinite* (or very
+        close to it) can.
     """
     a = require_square(a)
+    if not np.allclose(a, a.T, rtol=1e-10, atol=1e-12):
+        raise ValueError("matrix must be symmetric")
     n = a.shape[0]
+    scale = max(float(np.abs(a).max()), 1.0)
+    tol = n * np.finfo(float).eps * scale
     l = np.zeros((n, n))
     for j in range(n):
         s = a[j, j] - l[j, :j] @ l[j, :j]
-        if s <= 0.0:
-            raise ValueError("matrix is not positive definite")
+        if s <= tol:
+            raise np.linalg.LinAlgError(
+                "matrix is not numerically positive definite"
+            )
         l[j, j] = np.sqrt(s)
         if j + 1 < n:
             l[j + 1:, j] = (
