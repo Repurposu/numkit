@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from numkit.linalg import cholesky
+from numkit.linalg import cholesky, cholesky_solve
 from numkit.utils import hilbert, random_spd
 
 
@@ -64,3 +64,26 @@ def test_cholesky_nonsymmetric_raises_value_error():
     a = np.array([[2.0, 1.0], [3.0, 2.0]])
     with pytest.raises(ValueError, match="symmetric"):
         cholesky(a)
+
+
+def test_cholesky_solve_matches_numpy():
+    for n in range(1, 8):
+        a = random_spd(n, rng=10 + n)
+        b = np.random.default_rng(100 + n).standard_normal(n)
+        l = cholesky(a)
+        np.testing.assert_allclose(
+            cholesky_solve(l, b), np.linalg.solve(a, b), atol=1e-10
+        )
+
+
+def test_cholesky_solve_residual_small():
+    a = hilbert(5)
+    b = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+    x = cholesky_solve(cholesky(a), b)
+    assert np.linalg.norm(a @ x - b) <= 1e-8 * np.linalg.norm(b)
+
+
+def test_cholesky_solve_shape_errors():
+    l = cholesky(random_spd(3, rng=0))
+    with pytest.raises(ValueError):
+        cholesky_solve(l, np.ones(4))
