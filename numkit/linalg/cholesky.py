@@ -9,9 +9,10 @@ triangle of the matrix.
 
 import numpy as np
 
-from ..utils import require_square
+from ..utils import require_square, require_vector
+from .triangular import back_substitution, forward_substitution
 
-__all__ = ["cholesky"]
+__all__ = ["cholesky", "cholesky_solve"]
 
 
 def cholesky(a):
@@ -57,3 +58,27 @@ def cholesky(a):
                 a[j + 1:, j] - l[j + 1:, :j] @ l[j, :j]
             ) / l[j, j]
     return l
+
+
+def cholesky_solve(l, b):
+    """Solve ``A x = b`` given the Cholesky factor of ``A``.
+
+    Since ``A = L L^T``, the system becomes two triangular solves:
+    ``L y = b`` followed by ``L^T x = y``.
+
+    Parameters
+    ----------
+    l : array_like
+        Cholesky factor as returned by :func:`cholesky`.
+    b : array_like
+        Right-hand side vector.
+
+    Returns
+    -------
+    numpy.ndarray
+        Solution vector ``x``.
+    """
+    l = require_square(l, name="L")
+    b = require_vector(b, size=l.shape[0])
+    y = forward_substitution(l, b)
+    return back_substitution(l.T, y)

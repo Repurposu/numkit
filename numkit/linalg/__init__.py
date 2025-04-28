@@ -4,13 +4,14 @@ This subpackage collects the decompositions that most of numerical linear
 algebra is built on: LU, Cholesky, QR, eigendecompositions and the SVD.
 """
 
-from .cholesky import cholesky
+from .cholesky import cholesky, cholesky_solve
 from .lu import determinant, inverse, lu_decompose, lu_solve, solve
 from .triangular import back_substitution, forward_substitution
 
 __all__ = [
     "back_substitution",
     "cholesky",
+    "cholesky_solve",
     "determinant",
     "forward_substitution",
     "inverse",
