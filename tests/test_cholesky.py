@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from numkit.linalg import cholesky, cholesky_solve
+from numkit.linalg import cholesky, cholesky_solve, log_determinant_spd
 from numkit.utils import hilbert, random_spd
 
 
@@ -87,3 +87,20 @@ def test_cholesky_solve_shape_errors():
     l = cholesky(random_spd(3, rng=0))
     with pytest.raises(ValueError):
         cholesky_solve(l, np.ones(4))
+
+
+def test_log_determinant_matches_numpy_slogdet():
+    for n in range(1, 8):
+        a = random_spd(n, rng=20 + n)
+        sign, logdet = np.linalg.slogdet(a)
+        assert sign == 1.0
+        assert log_determinant_spd(a) == pytest.approx(logdet, rel=1e-10)
+
+
+def test_log_determinant_of_identity():
+    assert log_determinant_spd(np.eye(4)) == pytest.approx(0.0)
+
+
+def test_log_determinant_of_diagonal():
+    a = np.diag([1.0, 2.0, 4.0])
+    assert log_determinant_spd(a) == pytest.approx(np.log(8.0))
