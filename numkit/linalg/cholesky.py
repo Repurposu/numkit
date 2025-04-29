@@ -12,7 +12,7 @@ import numpy as np
 from ..utils import require_square, require_vector
 from .triangular import back_substitution, forward_substitution
 
-__all__ = ["cholesky", "cholesky_solve"]
+__all__ = ["cholesky", "cholesky_solve", "log_determinant_spd"]
 
 
 def cholesky(a):
@@ -82,3 +82,24 @@ def cholesky_solve(l, b):
     b = require_vector(b, size=l.shape[0])
     y = forward_substitution(l, b)
     return back_substitution(l.T, y)
+
+
+def log_determinant_spd(a):
+    """Natural log of the determinant of a symmetric positive definite matrix.
+
+    Working with the log avoids overflow for large systems: the
+    determinant is the square of the product of the Cholesky diagonal, so
+    its log is ``2 * sum(log(diag(L)))``.
+
+    Parameters
+    ----------
+    a : array_like
+        Symmetric positive definite input matrix.
+
+    Returns
+    -------
+    float
+        ``log(det(a))``.
+    """
+    l = cholesky(a)
+    return float(2.0 * np.sum(np.log(np.diag(l))))
