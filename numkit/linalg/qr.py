@@ -12,19 +12,26 @@ from ..utils import as_float_array
 __all__ = ["gram_schmidt"]
 
 
-def gram_schmidt(a):
-    """QR factorization by classical Gram-Schmidt orthogonalization.
+def gram_schmidt(a, method="classical"):
+    """QR factorization by Gram-Schmidt orthogonalization.
 
-    Each column of ``A`` is projected against all previously computed
-    ``q`` vectors (using the *original* column each time) and the leftover
-    is normalized. Classical Gram-Schmidt is mathematically correct but
-    loses orthogonality in floating point for ill-conditioned inputs; a
-    modified variant is coming.
+    Two variants are available:
+
+    * ``"classical"`` projects each column against the previous ``q``
+      vectors using the *original* column. It is cheap and simple but
+      loses orthogonality badly in floating point when the columns of
+      ``A`` are nearly dependent.
+    * ``"modified"`` reprojects against the vector that is being built up
+      (the residual after earlier projections). The operation count is the
+      same, but the rounding errors behave much better: the loss of
+      orthogonality grows like ``kappa(A)`` instead of ``kappa(A)^2``.
 
     Parameters
     ----------
     a : array_like
         Matrix with at least as many rows as columns.
+    method : {"classical", "modified"}, optional
+        Which orthogonalization scheme to use.
 
     Returns
     -------
@@ -38,6 +45,8 @@ def gram_schmidt(a):
     numpy.linalg.LinAlgError
         If the columns of ``a`` are linearly dependent.
     """
+    if method not in ("classical", "modified"):
+        raise ValueError(f"unknown method {method!r}")
     a = as_float_array(a, name="A")
     m, n = a.shape
     if m < n:
@@ -50,7 +59,10 @@ def gram_schmidt(a):
     for j in range(n):
         v = a[:, j].copy()
         for i in range(j):
-            r[i, j] = q[:, i] @ a[:, j]
+            if method == "classical":
+                r[i, j] = q[:, i] @ a[:, j]
+            else:
+                r[i, j] = q[:, i] @ v
             v -= r[i, j] * q[:, i]
         norm_v = float(np.linalg.norm(v))
         if norm_v <= tol:
