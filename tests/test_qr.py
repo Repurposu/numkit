@@ -49,3 +49,28 @@ def test_cgs_rejects_dependent_columns():
     a = np.column_stack([np.ones(3), 2.0 * np.ones(3)])
     with pytest.raises(np.linalg.LinAlgError):
         gram_schmidt(a)
+
+
+def test_mgs_reconstruction():
+    rng = np.random.default_rng(3)
+    a = rng.standard_normal((7, 4))
+    q, r = gram_schmidt(a, method="modified")
+    np.testing.assert_allclose(q @ r, a, atol=1e-12)
+    np.testing.assert_allclose(q.T @ q, np.eye(4), atol=1e-12)
+
+
+def test_mgs_keeps_hilbert_more_orthogonal_than_cgs():
+    # Hilbert matrices are badly conditioned, which is exactly where the
+    # two Gram-Schmidt variants diverge in floating point.
+    a = hilbert(6)
+    q_cgs, _ = gram_schmidt(a, method="classical")
+    q_mgs, _ = gram_schmidt(a, method="modified")
+    err_cgs = np.linalg.norm(q_cgs.T @ q_cgs - np.eye(6))
+    err_mgs = np.linalg.norm(q_mgs.T @ q_mgs - np.eye(6))
+    assert err_mgs < err_cgs
+    assert err_mgs < 1e-8
+
+
+def test_unknown_method_rejected():
+    with pytest.raises(ValueError):
+        gram_schmidt(np.eye(2), method="nope")
