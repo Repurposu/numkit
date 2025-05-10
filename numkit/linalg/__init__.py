@@ -6,7 +6,7 @@ algebra is built on: LU, Cholesky, QR, eigendecompositions and the SVD.
 
 from .cholesky import cholesky, cholesky_solve, log_determinant_spd
 from .lu import determinant, inverse, lu_decompose, lu_solve, solve
-from .qr import gram_schmidt
+from .qr import gram_schmidt, householder_qr
 from .triangular import back_substitution, forward_substitution
 
 __all__ = [
@@ -16,6 +16,7 @@ __all__ = [
     "determinant",
     "forward_substitution",
     "gram_schmidt",
+    "householder_qr",
     "inverse",
     "log_determinant_spd",
     "lu_decompose",

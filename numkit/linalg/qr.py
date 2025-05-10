@@ -1,15 +1,21 @@
-"""QR factorization by Gram-Schmidt orthogonalization.
+"""QR factorization by Gram-Schmidt orthogonalization and Householder
+reflections.
 
 A QR factorization writes ``A = Q R`` with orthonormal columns in ``Q``
 and an upper triangular ``R``. It is the workhorse for least squares
 problems and the basis of the QR eigenvalue algorithm.
+
+Gram-Schmidt builds ``Q`` column by column and is easy to read, but even
+the modified variant loses some orthogonality on ill-conditioned inputs.
+Householder reflections zero out whole subcolumns at once and are
+backward stable, which is why production codes use them.
 """
 
 import numpy as np
 
 from ..utils import as_float_array
 
-__all__ = ["gram_schmidt"]
+__all__ = ["gram_schmidt", "householder_qr"]
 
 
 def gram_schmidt(a, method="classical"):
@@ -71,4 +77,46 @@ def gram_schmidt(a, method="classical"):
             )
         r[j, j] = norm_v
         q[:, j] = v / norm_v
+    return q, r
+
+
+def householder_qr(a):
+    """QR factorization by Householder reflections.
+
+    Each reflector ``H_k = I - 2 v v^T`` zeros all entries below the
+    diagonal in column ``k``. Applying ``n`` of them in sequence turns
+    ``A`` into ``R``, and the product of the same reflectors applied to
+    the identity gives ``Q``. The result satisfies ``A = Q R`` with a
+    fully orthogonal square ``Q``.
+
+    Parameters
+    ----------
+    a : array_like
+        Matrix with at least as many rows as columns.
+
+    Returns
+    -------
+    q : numpy.ndarray
+        Orthogonal matrix, shape ``(m, m)``.
+    r : numpy.ndarray
+        Upper triangular (trapezoidal) matrix, shape ``(m, n)``.
+    """
+    a = as_float_array(a, name="A")
+    m, n = a.shape
+    if m < n:
+        raise ValueError(
+            f"A must have at least as many rows as columns, got shape {a.shape}"
+        )
+    r = a.copy()
+    q = np.eye(m)
+    for k in range(n):
+        x = r[k:, k]
+        xnorm = float(np.linalg.norm(x))
+        if xnorm == 0.0:
+            continue
+        v = x.copy()
+        v[0] += np.copysign(xnorm, x[0])
+        v /= float(np.linalg.norm(v))
+        r[k:, k:] -= 2.0 * np.outer(v, v @ r[k:, k:])
+        q[:, k:] -= 2.0 * np.outer(q[:, k:] @ v, v)
     return q, r
