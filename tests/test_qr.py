@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from numkit.linalg import gram_schmidt
+from numkit.linalg import gram_schmidt, householder_qr
 from numkit.utils import hilbert
 
 
@@ -74,3 +74,39 @@ def test_mgs_keeps_hilbert_more_orthogonal_than_cgs():
 def test_unknown_method_rejected():
     with pytest.raises(ValueError):
         gram_schmidt(np.eye(2), method="nope")
+
+
+def test_householder_reconstruction_random():
+    rng = np.random.default_rng(4)
+    for shape in [(6, 4), (5, 5), (8, 2)]:
+        a = rng.standard_normal(shape)
+        q, r = householder_qr(a)
+        np.testing.assert_allclose(q @ r, a, atol=1e-12)
+
+
+def test_householder_q_is_orthogonal():
+    rng = np.random.default_rng(5)
+    a = rng.standard_normal((7, 3))
+    q, _ = householder_qr(a)
+    np.testing.assert_allclose(q.T @ q, np.eye(7), atol=1e-12)
+    np.testing.assert_allclose(q @ q.T, np.eye(7), atol=1e-12)
+
+
+def test_householder_r_structure():
+    rng = np.random.default_rng(6)
+    a = rng.standard_normal((6, 4))
+    _, r = householder_qr(a)
+    assert r.shape == (6, 4)
+    np.testing.assert_allclose(np.tril(r, k=-1), np.zeros((6, 4)))
+
+
+def test_householder_hilbert():
+    a = hilbert(5)
+    q, r = householder_qr(a)
+    np.testing.assert_allclose(q @ r, a, atol=1e-12)
+    np.testing.assert_allclose(q.T @ q, np.eye(5), atol=1e-12)
+
+
+def test_householder_rejects_wide():
+    with pytest.raises(ValueError):
+        householder_qr(np.ones((2, 3)))
