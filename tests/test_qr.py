@@ -80,14 +80,14 @@ def test_householder_reconstruction_random():
     rng = np.random.default_rng(4)
     for shape in [(6, 4), (5, 5), (8, 2)]:
         a = rng.standard_normal(shape)
-        q, r = householder_qr(a)
+        q, r = householder_qr(a, mode="full")
         np.testing.assert_allclose(q @ r, a, atol=1e-12)
 
 
 def test_householder_q_is_orthogonal():
     rng = np.random.default_rng(5)
     a = rng.standard_normal((7, 3))
-    q, _ = householder_qr(a)
+    q, _ = householder_qr(a, mode="full")
     np.testing.assert_allclose(q.T @ q, np.eye(7), atol=1e-12)
     np.testing.assert_allclose(q @ q.T, np.eye(7), atol=1e-12)
 
@@ -95,14 +95,14 @@ def test_householder_q_is_orthogonal():
 def test_householder_r_structure():
     rng = np.random.default_rng(6)
     a = rng.standard_normal((6, 4))
-    _, r = householder_qr(a)
+    _, r = householder_qr(a, mode="full")
     assert r.shape == (6, 4)
     np.testing.assert_allclose(np.tril(r, k=-1), np.zeros((6, 4)))
 
 
 def test_householder_hilbert():
     a = hilbert(5)
-    q, r = householder_qr(a)
+    q, r = householder_qr(a, mode="full")
     np.testing.assert_allclose(q @ r, a, atol=1e-12)
     np.testing.assert_allclose(q.T @ q, np.eye(5), atol=1e-12)
 
@@ -110,3 +110,32 @@ def test_householder_hilbert():
 def test_householder_rejects_wide():
     with pytest.raises(ValueError):
         householder_qr(np.ones((2, 3)))
+
+
+def test_householder_reduced_shapes():
+    a = np.random.default_rng(7).standard_normal((9, 4))
+    q, r = householder_qr(a)  # default is reduced
+    assert q.shape == (9, 4)
+    assert r.shape == (4, 4)
+    np.testing.assert_allclose(q @ r, a, atol=1e-12)
+    np.testing.assert_allclose(q.T @ q, np.eye(4), atol=1e-12)
+
+
+def test_householder_full_shapes():
+    a = np.random.default_rng(8).standard_normal((9, 4))
+    q, r = householder_qr(a, mode="full")
+    assert q.shape == (9, 9)
+    assert r.shape == (9, 4)
+
+
+def test_householder_square_same_shapes_both_modes():
+    a = np.random.default_rng(9).standard_normal((4, 4))
+    q_red, r_red = householder_qr(a)
+    q_full, r_full = householder_qr(a, mode="full")
+    assert q_red.shape == q_full.shape == (4, 4)
+    assert r_red.shape == r_full.shape == (4, 4)
+
+
+def test_householder_invalid_mode():
+    with pytest.raises(ValueError):
+        householder_qr(np.eye(2), mode="thin")
