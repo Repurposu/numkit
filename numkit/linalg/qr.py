@@ -80,27 +80,35 @@ def gram_schmidt(a, method="classical"):
     return q, r
 
 
-def householder_qr(a):
+def householder_qr(a, mode="reduced"):
     """QR factorization by Householder reflections.
 
     Each reflector ``H_k = I - 2 v v^T`` zeros all entries below the
     diagonal in column ``k``. Applying ``n`` of them in sequence turns
     ``A`` into ``R``, and the product of the same reflectors applied to
-    the identity gives ``Q``. The result satisfies ``A = Q R`` with a
-    fully orthogonal square ``Q``.
+    the identity gives ``Q``.
 
     Parameters
     ----------
     a : array_like
         Matrix with at least as many rows as columns.
+    mode : {"reduced", "full"}, optional
+        In ``"reduced"`` mode (default) ``Q`` has shape ``(m, n)`` with
+        orthonormal *columns* and ``R`` is ``n x n``. In ``"full"`` mode
+        ``Q`` is a square orthogonal ``(m, m)`` matrix and ``R`` is
+        trapezoidal ``(m, n)``. The reduced form is enough for solving
+        and least squares; the full form is needed when the orthogonal
+        complement of the column space matters.
 
     Returns
     -------
     q : numpy.ndarray
-        Orthogonal matrix, shape ``(m, m)``.
+        Orthogonal factor.
     r : numpy.ndarray
-        Upper triangular (trapezoidal) matrix, shape ``(m, n)``.
+        Upper triangular factor.
     """
+    if mode not in ("reduced", "full"):
+        raise ValueError(f"unknown mode {mode!r}")
     a = as_float_array(a, name="A")
     m, n = a.shape
     if m < n:
@@ -119,4 +127,6 @@ def householder_qr(a):
         v /= float(np.linalg.norm(v))
         r[k:, k:] -= 2.0 * np.outer(v, v @ r[k:, k:])
         q[:, k:] -= 2.0 * np.outer(q[:, k:] @ v, v)
+    if mode == "reduced":
+        return q[:, :n], r[:n, :]
     return q, r
