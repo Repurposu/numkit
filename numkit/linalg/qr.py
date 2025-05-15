@@ -126,6 +126,9 @@ def householder_qr(a, mode="reduced"):
         v[0] += np.copysign(xnorm, x[0])
         v /= float(np.linalg.norm(v))
         r[k:, k:] -= 2.0 * np.outer(v, v @ r[k:, k:])
+        # floating point does not zero the eliminated entries exactly;
+        # set them by hand so R is exactly trapezoidal
+        r[k + 1:, k] = 0.0
         q[:, k:] -= 2.0 * np.outer(q[:, k:] @ v, v)
     if mode == "reduced":
         return q[:, :n], r[:n, :]
