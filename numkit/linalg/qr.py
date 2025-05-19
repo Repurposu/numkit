@@ -13,9 +13,10 @@ backward stable, which is why production codes use them.
 
 import numpy as np
 
-from ..utils import as_float_array
+from ..utils import as_float_array, require_square, require_vector
+from .triangular import back_substitution
 
-__all__ = ["gram_schmidt", "householder_qr"]
+__all__ = ["gram_schmidt", "householder_qr", "qr_solve"]
 
 
 def gram_schmidt(a, method="classical"):
@@ -133,3 +134,35 @@ def householder_qr(a, mode="reduced"):
     if mode == "reduced":
         return q[:, :n], r[:n, :]
     return q, r
+
+
+def qr_solve(a, b):
+    """Solve a square linear system ``A x = b`` through a QR factorization.
+
+    With ``A = Q R`` and square orthogonal ``Q``, the system reduces to
+    the triangular one ``R x = Q^T b``. This is slower than LU by a
+    constant factor but noticeably more robust when ``A`` is close to
+    singular.
+
+    Parameters
+    ----------
+    a : array_like
+        Square coefficient matrix.
+    b : array_like
+        Right-hand side vector.
+
+    Returns
+    -------
+    numpy.ndarray
+        Solution vector ``x``.
+    """
+    a = require_square(a)
+    b = require_vector(b, size=a.shape[0])
+    q, r = householder_qr(a, mode="reduced")
+    n = a.shape[0]
+    tol = n * np.finfo(float).eps * float(np.abs(a).max())
+    if np.any(np.abs(np.diag(r)) <= tol):
+        raise np.linalg.LinAlgError(
+            "matrix is singular (or numerically so)"
+        )
+    return back_substitution(r, q.T @ b)
