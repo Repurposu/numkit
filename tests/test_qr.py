@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from numkit.linalg import gram_schmidt, householder_qr
+from numkit.linalg import gram_schmidt, householder_qr, qr_solve
 from numkit.utils import hilbert
 
 
@@ -139,3 +139,35 @@ def test_householder_square_same_shapes_both_modes():
 def test_householder_invalid_mode():
     with pytest.raises(ValueError):
         householder_qr(np.eye(2), mode="thin")
+
+def test_qr_solve_matches_numpy():
+    rng = np.random.default_rng(20)
+    for n in range(1, 8):
+        a = rng.standard_normal((n, n)) + n * np.eye(n)
+        b = rng.standard_normal(n)
+        np.testing.assert_allclose(
+            qr_solve(a, b), np.linalg.solve(a, b), atol=1e-10
+        )
+
+
+def test_qr_solve_hilbert():
+    a = hilbert(4)
+    b = np.array([1.0, 0.0, 1.0, 0.0])
+    np.testing.assert_allclose(qr_solve(a, b), np.linalg.solve(a, b), rtol=1e-8)
+
+
+def test_qr_solve_known_system():
+    a = np.array([[1.0, 1.0], [0.0, 1.0]])
+    np.testing.assert_allclose(qr_solve(a, [2.0, 1.0]), [1.0, 1.0])
+
+
+def test_qr_solve_shape_errors():
+    with pytest.raises(ValueError):
+        qr_solve(np.ones((2, 3)), np.ones(2))
+    with pytest.raises(ValueError):
+        qr_solve(np.eye(3), np.ones(2))
+
+
+def test_qr_solve_singular_raises():
+    with pytest.raises(np.linalg.LinAlgError):
+        qr_solve(np.array([[1.0, 2.0], [2.0, 4.0]]), np.ones(2))
