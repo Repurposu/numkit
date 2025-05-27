@@ -6,9 +6,14 @@ and an upper triangular ``R``. It is the workhorse for least squares
 problems and the basis of the QR eigenvalue algorithm.
 
 Gram-Schmidt builds ``Q`` column by column and is easy to read, but even
-the modified variant loses some orthogonality on ill-conditioned inputs.
-Householder reflections zero out whole subcolumns at once and are
-backward stable, which is why production codes use them.
+the modified variant loses some orthogonality on ill-conditioned inputs:
+classical Gram-Schmidt loses orthogonality like ``kappa(A)^2 * eps``,
+modified Gram-Schmidt like ``kappa(A) * eps`` (see Bjorck, *Numerical
+Methods for Least Squares Problems*). Householder reflections zero out
+whole subcolumns at once and are backward stable regardless of
+conditioning, which is why production codes use them; the comparison is
+worked out nicely in Trefethen & Bau, *Numerical Linear Algebra*,
+Lecture 8-9.
 """
 
 import numpy as np
