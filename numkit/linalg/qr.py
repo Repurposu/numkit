@@ -24,6 +24,17 @@ from .triangular import back_substitution
 __all__ = ["gram_schmidt", "householder_qr", "qr_solve"]
 
 
+def _validate_tall(a):
+    """Coerce ``a`` to floats and check that it has at least as many rows
+    as columns, as all QR routines in this module require."""
+    a = as_float_array(a, name="A")
+    if a.shape[0] < a.shape[1]:
+        raise ValueError(
+            f"A must have at least as many rows as columns, got shape {a.shape}"
+        )
+    return a
+
+
 def gram_schmidt(a, method="classical"):
     """QR factorization by Gram-Schmidt orthogonalization.
 
@@ -59,12 +70,8 @@ def gram_schmidt(a, method="classical"):
     """
     if method not in ("classical", "modified"):
         raise ValueError(f"unknown method {method!r}")
-    a = as_float_array(a, name="A")
+    a = _validate_tall(a)
     m, n = a.shape
-    if m < n:
-        raise ValueError(
-            f"A must have at least as many rows as columns, got shape {a.shape}"
-        )
     tol = 10.0 * m * np.finfo(float).eps * float(np.abs(a).max())
     q = np.zeros((m, n))
     r = np.zeros((n, n))
@@ -115,12 +122,8 @@ def householder_qr(a, mode="reduced"):
     """
     if mode not in ("reduced", "full"):
         raise ValueError(f"unknown mode {mode!r}")
-    a = as_float_array(a, name="A")
+    a = _validate_tall(a)
     m, n = a.shape
-    if m < n:
-        raise ValueError(
-            f"A must have at least as many rows as columns, got shape {a.shape}"
-        )
     r = a.copy()
     q = np.eye(m)
     for k in range(n):
