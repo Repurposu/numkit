@@ -5,6 +5,6 @@ iterative ones, which build up a solution by repeated refinement instead
 of a fixed sequence of eliminations.
 """
 
-from .iterative import IterativeResult, jacobi
+from .iterative import IterativeResult, gauss_seidel, jacobi
 
-__all__ = ["IterativeResult", "jacobi"]
+__all__ = ["IterativeResult", "gauss_seidel", "jacobi"]
