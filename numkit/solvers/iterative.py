@@ -13,7 +13,7 @@ import numpy as np
 
 from ..utils import require_square, require_vector
 
-__all__ = ["IterativeResult", "gauss_seidel", "jacobi"]
+__all__ = ["IterativeResult", "gauss_seidel", "jacobi", "sor"]
 
 
 @dataclass
@@ -121,6 +121,59 @@ def gauss_seidel(a, b, x0=None, tol=1e-8, max_iter=1000):
             left = a[i, :i] @ x[:i]
             right = a[i, i + 1:] @ x_old[i + 1:]
             x[i] = (b[i] - left - right) / a[i, i]
+        if float(np.linalg.norm(x - x_old)) <= tol:
+            converged = True
+            iterations = it
+            break
+    return IterativeResult(x=x, converged=converged, iterations=iterations)
+
+
+def sor(a, b, omega=1.5, x0=None, tol=1e-8, max_iter=1000):
+    """Solve ``A x = b`` with successive over-relaxation (SOR).
+
+    SOR is Gauss-Seidel with a relaxation parameter: the Gauss-Seidel
+    update is extrapolated by ``omega``. With ``omega = 1`` this is
+    exactly Gauss-Seidel; ``1 < omega < 2`` over-relaxes and can converge
+    substantially faster on model problems such as discretized Poisson
+    equations. The method can only converge for ``0 < omega < 2``.
+
+    Parameters
+    ----------
+    a : array_like
+        Square coefficient matrix with nonzero diagonal.
+    b : array_like
+        Right-hand side vector.
+    omega : float, optional
+        Relaxation parameter in ``(0, 2)``.
+    x0 : array_like, optional
+        Initial guess. Defaults to the zero vector.
+    tol : float, optional
+        Stopping tolerance on the step.
+    max_iter : int, optional
+        Maximum number of sweeps.
+
+    Returns
+    -------
+    IterativeResult
+    """
+    if not 0.0 < omega < 2.0:
+        raise ValueError(f"omega must be in (0, 2), got {omega}")
+    a = require_square(a)
+    n = a.shape[0]
+    b = require_vector(b, size=n)
+    diag = np.diag(a)
+    if np.any(diag == 0.0):
+        raise ValueError("the diagonal of A contains zeros")
+    x = np.zeros(n) if x0 is None else require_vector(x0, size=n).copy()
+    converged = False
+    iterations = max_iter
+    for it in range(1, max_iter + 1):
+        x_old = x.copy()
+        for i in range(n):
+            left = a[i, :i] @ x[:i]
+            right = a[i, i + 1:] @ x_old[i + 1:]
+            gs = (b[i] - left - right) / a[i, i]
+            x[i] = (1.0 - omega) * x_old[i] + omega * gs
         if float(np.linalg.norm(x - x_old)) <= tol:
             converged = True
             iterations = it
