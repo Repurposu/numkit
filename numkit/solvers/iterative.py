@@ -5,9 +5,14 @@ iterate ``x_{k+1} = M^{-1} N x_k + M^{-1} b``. They converge exactly when
 the spectral radius of the iteration matrix ``M^{-1} N`` is below one; a
 handy sufficient condition for Jacobi and Gauss-Seidel is that ``A`` is
 strictly diagonally dominant.
+
+All solvers in this module stop when the residual norm ``||b - A x||``
+drops below ``tol * ||b||`` (or ``tol`` in absolute terms when
+``b = 0``) and record the residual of every iterate, including the
+initial guess, in ``residual_history``.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -28,11 +33,21 @@ class IterativeResult:
         Whether the stopping criterion was met within ``max_iter``.
     iterations : int
         Number of iterations performed.
+    residual_history : list of float
+        Residual norm ``||b - A x_k||`` of every iterate, starting with
+        the initial guess. Its length is ``iterations + 1``.
     """
 
     x: np.ndarray
     converged: bool
     iterations: int
+    residual_history: list = field(default_factory=list)
+
+
+def _residual_cutoff(b, tol):
+    """Absolute residual cutoff for a relative tolerance ``tol``."""
+    norm_b = float(np.linalg.norm(b))
+    return tol * norm_b if norm_b > 0.0 else tol
 
 
 def jacobi(a, b, x0=None, tol=1e-8, max_iter=1000):
@@ -52,7 +67,8 @@ def jacobi(a, b, x0=None, tol=1e-8, max_iter=1000):
     x0 : array_like, optional
         Initial guess. Defaults to the zero vector.
     tol : float, optional
-        Stopping tolerance on the step ``||x_new - x||``.
+        Relative residual tolerance: stop when
+        ``||b - A x|| <= tol * ||b||``.
     max_iter : int, optional
         Maximum number of sweeps.
 
@@ -68,17 +84,16 @@ def jacobi(a, b, x0=None, tol=1e-8, max_iter=1000):
         raise ValueError("the diagonal of A contains zeros")
     x = np.zeros(n) if x0 is None else require_vector(x0, size=n).copy()
     off = a - np.diag(diag)
-    converged = False
-    iterations = max_iter
+    cutoff = _residual_cutoff(b, tol)
+    history = [float(np.linalg.norm(b - a @ x))]
+    if history[0] <= cutoff:
+        return IterativeResult(x, True, 0, history)
     for it in range(1, max_iter + 1):
-        x_new = (b - off @ x) / diag
-        if float(np.linalg.norm(x_new - x)) <= tol:
-            x = x_new
-            converged = True
-            iterations = it
-            break
-        x = x_new
-    return IterativeResult(x=x, converged=converged, iterations=iterations)
+        x = (b - off @ x) / diag
+        history.append(float(np.linalg.norm(b - a @ x)))
+        if history[-1] <= cutoff:
+            return IterativeResult(x, True, it, history)
+    return IterativeResult(x, False, max_iter, history)
 
 
 def gauss_seidel(a, b, x0=None, tol=1e-8, max_iter=1000):
@@ -98,7 +113,8 @@ def gauss_seidel(a, b, x0=None, tol=1e-8, max_iter=1000):
     x0 : array_like, optional
         Initial guess. Defaults to the zero vector.
     tol : float, optional
-        Stopping tolerance on the step ``||x_new - x||``.
+        Relative residual tolerance: stop when
+        ``||b - A x|| <= tol * ||b||``.
     max_iter : int, optional
         Maximum number of sweeps.
 
@@ -113,19 +129,19 @@ def gauss_seidel(a, b, x0=None, tol=1e-8, max_iter=1000):
     if np.any(diag == 0.0):
         raise ValueError("the diagonal of A contains zeros")
     x = np.zeros(n) if x0 is None else require_vector(x0, size=n).copy()
-    converged = False
-    iterations = max_iter
+    cutoff = _residual_cutoff(b, tol)
+    history = [float(np.linalg.norm(b - a @ x))]
+    if history[0] <= cutoff:
+        return IterativeResult(x, True, 0, history)
     for it in range(1, max_iter + 1):
-        x_old = x.copy()
         for i in range(n):
             left = a[i, :i] @ x[:i]
-            right = a[i, i + 1:] @ x_old[i + 1:]
+            right = a[i, i + 1:] @ x[i + 1:]
             x[i] = (b[i] - left - right) / a[i, i]
-        if float(np.linalg.norm(x - x_old)) <= tol:
-            converged = True
-            iterations = it
-            break
-    return IterativeResult(x=x, converged=converged, iterations=iterations)
+        history.append(float(np.linalg.norm(b - a @ x)))
+        if history[-1] <= cutoff:
+            return IterativeResult(x, True, it, history)
+    return IterativeResult(x, False, max_iter, history)
 
 
 def sor(a, b, omega=1.5, x0=None, tol=1e-8, max_iter=1000):
@@ -148,7 +164,8 @@ def sor(a, b, omega=1.5, x0=None, tol=1e-8, max_iter=1000):
     x0 : array_like, optional
         Initial guess. Defaults to the zero vector.
     tol : float, optional
-        Stopping tolerance on the step.
+        Relative residual tolerance: stop when
+        ``||b - A x|| <= tol * ||b||``.
     max_iter : int, optional
         Maximum number of sweeps.
 
@@ -165,8 +182,10 @@ def sor(a, b, omega=1.5, x0=None, tol=1e-8, max_iter=1000):
     if np.any(diag == 0.0):
         raise ValueError("the diagonal of A contains zeros")
     x = np.zeros(n) if x0 is None else require_vector(x0, size=n).copy()
-    converged = False
-    iterations = max_iter
+    cutoff = _residual_cutoff(b, tol)
+    history = [float(np.linalg.norm(b - a @ x))]
+    if history[0] <= cutoff:
+        return IterativeResult(x, True, 0, history)
     for it in range(1, max_iter + 1):
         x_old = x.copy()
         for i in range(n):
@@ -174,8 +193,7 @@ def sor(a, b, omega=1.5, x0=None, tol=1e-8, max_iter=1000):
             right = a[i, i + 1:] @ x_old[i + 1:]
             gs = (b[i] - left - right) / a[i, i]
             x[i] = (1.0 - omega) * x_old[i] + omega * gs
-        if float(np.linalg.norm(x - x_old)) <= tol:
-            converged = True
-            iterations = it
-            break
-    return IterativeResult(x=x, converged=converged, iterations=iterations)
+        history.append(float(np.linalg.norm(b - a @ x)))
+        if history[-1] <= cutoff:
+            return IterativeResult(x, True, it, history)
+    return IterativeResult(x, False, max_iter, history)
