@@ -96,3 +96,46 @@ def test_sor_rejects_bad_omega():
     for omega in (0.0, -0.5, 2.0, 3.1):
         with pytest.raises(ValueError, match="omega"):
             sor(a, np.ones(4), omega=omega)
+
+
+def test_residual_history_starts_at_initial_guess():
+    a = dominant_tridiag()
+    b = np.ones(10)
+    result = jacobi(a, b, tol=1e-8)
+    assert result.residual_history[0] == pytest.approx(np.linalg.norm(b))
+
+
+def test_residual_history_length_matches_iterations():
+    a = dominant_tridiag()
+    b = np.ones(10)
+    for solver in (jacobi, gauss_seidel):
+        result = solver(a, b, tol=1e-8)
+        assert len(result.residual_history) == result.iterations + 1
+
+
+def test_converged_result_meets_relative_tolerance():
+    a = dominant_tridiag()
+    b = np.ones(10)
+    tol = 1e-8
+    for solver in (jacobi, gauss_seidel, sor):
+        result = solver(a, b, tol=tol)
+        assert result.converged
+        final = np.linalg.norm(b - a @ result.x)
+        assert final <= tol * np.linalg.norm(b) + 1e-15
+
+
+def test_zero_right_hand_side_converges_immediately():
+    a = dominant_tridiag(5)
+    result = jacobi(a, np.zeros(5))
+    assert result.converged
+    assert result.iterations == 0
+    np.testing.assert_allclose(result.x, np.zeros(5))
+
+
+def test_warm_start_needs_fewer_iterations():
+    a = dominant_tridiag()
+    b = np.ones(10)
+    x_exact = np.linalg.solve(a, b)
+    cold = jacobi(a, b, tol=1e-10)
+    warm = jacobi(a, b, x0=x_exact + 1e-3, tol=1e-10)
+    assert warm.iterations < cold.iterations
