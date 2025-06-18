@@ -18,7 +18,13 @@ import numpy as np
 
 from ..utils import require_square, require_vector
 
-__all__ = ["IterativeResult", "gauss_seidel", "jacobi", "sor"]
+__all__ = [
+    "IterativeResult",
+    "conjugate_gradient",
+    "gauss_seidel",
+    "jacobi",
+    "sor",
+]
 
 
 @dataclass
@@ -196,4 +202,72 @@ def sor(a, b, omega=1.5, x0=None, tol=1e-8, max_iter=1000):
         history.append(float(np.linalg.norm(b - a @ x)))
         if history[-1] <= cutoff:
             return IterativeResult(x, True, it, history)
+    return IterativeResult(x, False, max_iter, history)
+
+
+def conjugate_gradient(a, b, tol=1e-8, max_iter=None):
+    """Solve ``A x = b`` with the conjugate gradient method.
+
+    CG is a Krylov subspace method for symmetric positive definite
+    systems. In exact arithmetic it finds the solution in at most ``n``
+    iterations; in floating point it is used as an iterative method whose
+    cost per step is one matrix-vector product. Convergence speed is
+    governed by the condition number: roughly ``sqrt(kappa(A))`` governs
+    the asymptotic rate, so ill-conditioned systems need a preconditioner
+    (not implemented here).
+
+    Parameters
+    ----------
+    a : array_like
+        Symmetric positive definite coefficient matrix.
+    b : array_like
+        Right-hand side vector.
+    tol : float, optional
+        Relative residual tolerance: stop when
+        ``||b - A x|| <= tol * ||b||``.
+    max_iter : int, optional
+        Maximum number of iterations. Defaults to ``10 * n``.
+
+    Returns
+    -------
+    IterativeResult
+
+    Raises
+    ------
+    ValueError
+        If ``a`` is not symmetric.
+    numpy.linalg.LinAlgError
+        If ``a`` behaves non-positively-definite during the iteration.
+    """
+    a = require_square(a)
+    if not np.allclose(a, a.T, rtol=1e-10, atol=1e-12):
+        raise ValueError("conjugate gradient requires a symmetric matrix")
+    n = a.shape[0]
+    b = require_vector(b, size=n)
+    if max_iter is None:
+        max_iter = 10 * n
+    x = np.zeros(n)
+    cutoff = _residual_cutoff(b, tol)
+    r = b.copy()
+    history = [float(np.linalg.norm(r))]
+    if history[0] <= cutoff:
+        return IterativeResult(x, True, 0, history)
+    p = r.copy()
+    rs = float(r @ r)
+    for it in range(1, max_iter + 1):
+        ap = a @ p
+        pap = float(p @ ap)
+        if pap <= 0.0:
+            raise np.linalg.LinAlgError(
+                "matrix does not look positive definite"
+            )
+        alpha = rs / pap
+        x = x + alpha * p
+        r = r - alpha * ap
+        history.append(float(np.linalg.norm(r)))
+        if history[-1] <= cutoff:
+            return IterativeResult(x, True, it, history)
+        rs_new = float(r @ r)
+        p = r + (rs_new / rs) * p
+        rs = rs_new
     return IterativeResult(x, False, max_iter, history)
