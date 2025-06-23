@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from numkit.solvers import gauss_seidel, jacobi, sor
-from numkit.utils import tridiag
+from numkit.solvers import conjugate_gradient, gauss_seidel, jacobi, sor
+from numkit.utils import random_spd, tridiag
 
 
 def dominant_tridiag(n=10):
@@ -139,3 +139,42 @@ def test_warm_start_needs_fewer_iterations():
     cold = jacobi(a, b, tol=1e-10)
     warm = jacobi(a, b, x0=x_exact + 1e-3, tol=1e-10)
     assert warm.iterations < cold.iterations
+
+
+def test_cg_solves_random_spd():
+    for n in range(2, 9):
+        a = random_spd(n, rng=n)
+        b = np.random.default_rng(100 + n).standard_normal(n)
+        result = conjugate_gradient(a, b, tol=1e-10)
+        assert result.converged
+        np.testing.assert_allclose(result.x, np.linalg.solve(a, b), atol=1e-7)
+
+
+def test_cg_finishs_within_n_iterations_in_exact_arithmetic():
+    # in exact arithmetic CG terminates after at most n steps; allow a
+    # little slack for rounding
+    a = random_spd(6, rng=7)
+    b = np.random.default_rng(13).standard_normal(6)
+    result = conjugate_gradient(a, b, tol=1e-12)
+    assert result.converged
+    assert result.iterations <= 7
+
+
+def test_cg_on_poisson_model_problem():
+    n = 30
+    a = tridiag(-1.0, np.full(n, 2.0), -1.0)
+    b = np.ones(n)
+    result = conjugate_gradient(a, b, tol=1e-10)
+    assert result.converged
+    np.testing.assert_allclose(result.x, np.linalg.solve(a, b), atol=1e-6)
+
+
+def test_cg_rejects_nonsymmetric():
+    a = np.array([[1.0, 2.0], [0.0, 1.0]])
+    with pytest.raises(ValueError, match="symmetric"):
+        conjugate_gradient(a, np.ones(2))
+
+
+def test_cg_shape_errors():
+    with pytest.raises(ValueError):
+        conjugate_gradient(np.eye(3), np.ones(2))
