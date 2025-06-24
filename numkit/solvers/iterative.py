@@ -205,7 +205,7 @@ def sor(a, b, omega=1.5, x0=None, tol=1e-8, max_iter=1000):
     return IterativeResult(x, False, max_iter, history)
 
 
-def conjugate_gradient(a, b, tol=1e-8, max_iter=None):
+def conjugate_gradient(a, b, x0=None, tol=1e-8, max_iter=None):
     """Solve ``A x = b`` with the conjugate gradient method.
 
     CG is a Krylov subspace method for symmetric positive definite
@@ -222,6 +222,10 @@ def conjugate_gradient(a, b, tol=1e-8, max_iter=None):
         Symmetric positive definite coefficient matrix.
     b : array_like
         Right-hand side vector.
+    x0 : array_like, optional
+        Initial guess. Defaults to the zero vector. A good guess (for
+        example from a coarser discretization) can cut the iteration
+        count dramatically.
     tol : float, optional
         Relative residual tolerance: stop when
         ``||b - A x|| <= tol * ||b||``.
@@ -246,9 +250,9 @@ def conjugate_gradient(a, b, tol=1e-8, max_iter=None):
     b = require_vector(b, size=n)
     if max_iter is None:
         max_iter = 10 * n
-    x = np.zeros(n)
+    x = np.zeros(n) if x0 is None else require_vector(x0, size=n).copy()
     cutoff = _residual_cutoff(b, tol)
-    r = b.copy()
+    r = b - a @ x
     history = [float(np.linalg.norm(r))]
     if history[0] <= cutoff:
         return IterativeResult(x, True, 0, history)
