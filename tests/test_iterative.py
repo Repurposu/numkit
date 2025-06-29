@@ -178,3 +178,33 @@ def test_cg_rejects_nonsymmetric():
 def test_cg_shape_errors():
     with pytest.raises(ValueError):
         conjugate_gradient(np.eye(3), np.ones(2))
+
+
+def test_cg_warm_start_from_exact_solution_converges_immediately():
+    a = random_spd(5, rng=3)
+    b = np.random.default_rng(4).standard_normal(5)
+    x_exact = np.linalg.solve(a, b)
+    result = conjugate_gradient(a, b, x0=x_exact)
+    assert result.converged
+    assert result.iterations == 0
+
+
+def test_cg_warm_start_needs_fewer_iterations():
+    n = 30
+    a = tridiag(-1.0, np.full(n, 2.0), -1.0)
+    b = np.ones(n)
+    x_exact = np.linalg.solve(a, b)
+    cold = conjugate_gradient(a, b, tol=1e-10)
+    warm = conjugate_gradient(a, b, x0=x_exact + 1e-2, tol=1e-10)
+    assert warm.converged
+    assert warm.iterations < cold.iterations
+
+
+def test_cg_residual_history_reaches_tolerance():
+    a = random_spd(8, rng=5)
+    b = np.random.default_rng(6).standard_normal(8)
+    tol = 1e-9
+    result = conjugate_gradient(a, b, tol=tol)
+    assert result.converged
+    assert result.residual_history[-1] <= tol * np.linalg.norm(b) + 1e-15
+    assert result.residual_history[-1] < result.residual_history[0]
