@@ -16,12 +16,14 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from ..linalg import back_substitution
 from ..utils import require_square, require_vector
 
 __all__ = [
     "IterativeResult",
     "conjugate_gradient",
     "gauss_seidel",
+    "gmres",
     "jacobi",
     "sor",
 ]
@@ -275,3 +277,106 @@ def conjugate_gradient(a, b, x0=None, tol=1e-8, max_iter=None):
         p = r + (rs_new / rs) * p
         rs = rs_new
     return IterativeResult(x, False, max_iter, history)
+
+
+def gmres(a, b, x0=None, tol=1e-8, max_iter=1000, restart=20):
+    """Solve ``A x = b`` with restarted GMRES.
+
+    GMRES builds an orthonormal basis of the Krylov space
+    ``span{r0, A r0, A^2 r0, ...}`` with the Arnoldi process and picks
+    the iterate that minimizes the residual norm over that space. It
+    works for general nonsymmetric matrices, unlike conjugate gradients.
+    Because the Arnoldi basis grows with every step, the method is
+    restarted every ``restart`` iterations; the price of restarting is
+    that convergence can stall on difficult problems.
+
+    Parameters
+    ----------
+    a : array_like
+        Square coefficient matrix.
+    b : array_like
+        Right-hand side vector.
+    x0 : array_like, optional
+        Initial guess. Defaults to the zero vector.
+    tol : float, optional
+        Relative residual tolerance: stop when
+        ``||b - A x|| <= tol * ||b||``.
+    max_iter : int, optional
+        Maximum number of matrix-vector products.
+    restart : int, optional
+        Number of Arnoldi steps per restart cycle.
+
+    Returns
+    -------
+    IterativeResult
+    """
+    a = require_square(a)
+    n = a.shape[0]
+    b = require_vector(b, size=n)
+    if restart < 1:
+        raise ValueError(f"restart must be positive, got {restart}")
+    x = np.zeros(n) if x0 is None else require_vector(x0, size=n).copy()
+    cutoff = _residual_cutoff(b, tol)
+    history = [float(np.linalg.norm(b - a @ x))]
+    if history[0] <= cutoff:
+        return IterativeResult(x, True, 0, history)
+    iterations = 0
+    while iterations < max_iter:
+        r = b - a @ x
+        beta = float(np.linalg.norm(r))
+        if beta <= cutoff:
+            return IterativeResult(x, True, iterations, history)
+        v = [r / beta]
+        h = np.zeros((restart + 1, restart))
+        g = np.zeros(restart + 1)
+        g[0] = beta
+        cs = np.zeros(restart)
+        sn = np.zeros(restart)
+        solved_j = -1
+        breakdown = False
+        for j in range(restart):
+            if iterations >= max_iter:
+                break
+            iterations += 1
+            # Arnoldi step with modified Gram-Schmidt
+            w = a @ v[j]
+            for i in range(j + 1):
+                h[i, j] = float(v[i] @ w)
+                w -= h[i, j] * v[i]
+            h[j + 1, j] = float(np.linalg.norm(w))
+            if h[j + 1, j] == 0.0:
+                # happy breakdown: the solution lies in the current
+                # Krylov space
+                breakdown = True
+            else:
+                v.append(w / h[j + 1, j])
+            # apply the previous Givens rotations to the new column
+            for i in range(j):
+                t = cs[i] * h[i, j] + sn[i] * h[i + 1, j]
+                h[i + 1, j] = -sn[i] * h[i, j] + cs[i] * h[i + 1, j]
+                h[i, j] = t
+            # new rotation zeroing h[j + 1, j]
+            denom = float(np.hypot(h[j, j], h[j + 1, j]))
+            if denom > 0.0:
+                cs[j] = h[j, j] / denom
+                sn[j] = h[j + 1, j] / denom
+            else:
+                cs[j], sn[j] = 1.0, 0.0
+            h[j, j] = denom
+            h[j + 1, j] = 0.0
+            t = cs[j] * g[j] + sn[j] * g[j + 1]
+            g[j + 1] = -sn[j] * g[j] + cs[j] * g[j + 1]
+            g[j] = t
+            history.append(abs(float(g[j + 1])))
+            solved_j = j
+            if abs(g[j + 1]) <= cutoff or breakdown:
+                break
+        if solved_j < 0:
+            break
+        y = back_substitution(
+            h[:solved_j + 1, :solved_j + 1], g[:solved_j + 1]
+        )
+        x = x + np.column_stack(v[:solved_j + 1]) @ y
+        if breakdown or history[-1] <= cutoff:
+            return IterativeResult(x, True, iterations, history)
+    return IterativeResult(x, False, iterations, history)

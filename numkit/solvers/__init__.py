@@ -9,6 +9,7 @@ from .iterative import (
     IterativeResult,
     conjugate_gradient,
     gauss_seidel,
+    gmres,
     jacobi,
     sor,
 )
@@ -17,6 +18,7 @@ __all__ = [
     "IterativeResult",
     "conjugate_gradient",
     "gauss_seidel",
+    "gmres",
     "jacobi",
     "sor",
 ]
