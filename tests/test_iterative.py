@@ -1,7 +1,13 @@
 import numpy as np
 import pytest
 
-from numkit.solvers import conjugate_gradient, gauss_seidel, jacobi, sor
+from numkit.solvers import (
+    conjugate_gradient,
+    gauss_seidel,
+    gmres,
+    jacobi,
+    sor,
+)
 from numkit.utils import random_spd, tridiag
 
 
@@ -208,3 +214,55 @@ def test_cg_residual_history_reaches_tolerance():
     assert result.converged
     assert result.residual_history[-1] <= tol * np.linalg.norm(b) + 1e-15
     assert result.residual_history[-1] < result.residual_history[0]
+
+
+def nonsym_tridiag(n=12):
+    # nonsymmetric but strictly diagonally dominant
+    return tridiag(-2.0, np.full(n, 4.0), -1.0)
+
+
+def test_gmres_solves_nonsymmetric_system():
+    a = nonsym_tridiag()
+    b = np.ones(12)
+    result = gmres(a, b, tol=1e-10)
+    assert result.converged
+    np.testing.assert_allclose(result.x, np.linalg.solve(a, b), atol=1e-8)
+
+
+def test_gmres_solves_random_shifted_system():
+    rng = np.random.default_rng(30)
+    a = rng.standard_normal((8, 8)) + 8.0 * np.eye(8)
+    b = rng.standard_normal(8)
+    result = gmres(a, b, tol=1e-10)
+    assert result.converged
+    np.testing.assert_allclose(result.x, np.linalg.solve(a, b), atol=1e-8)
+
+
+def test_gmres_with_restarts_still_converges():
+    a = nonsym_tridiag(10)
+    b = np.ones(10)
+    result = gmres(a, b, tol=1e-10, restart=3, max_iter=2000)
+    assert result.converged
+    np.testing.assert_allclose(result.x, np.linalg.solve(a, b), atol=1e-7)
+
+
+def test_gmres_warm_start():
+    a = nonsym_tridiag(8)
+    b = np.ones(8)
+    x_exact = np.linalg.solve(a, b)
+    result = gmres(a, b, x0=x_exact)
+    assert result.converged
+    assert result.iterations == 0
+
+
+def test_gmres_respects_max_iter():
+    rng = np.random.default_rng(31)
+    # badly conditioned, essentially divergent without enough iterations
+    a = rng.standard_normal((6, 6))
+    result = gmres(a, np.ones(6), tol=1e-14, max_iter=3, restart=3)
+    assert result.iterations <= 3
+
+
+def test_gmres_rejects_bad_restart():
+    with pytest.raises(ValueError):
+        gmres(np.eye(2), np.ones(2), restart=0)
