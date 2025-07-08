@@ -266,3 +266,22 @@ def test_gmres_respects_max_iter():
 def test_gmres_rejects_bad_restart():
     with pytest.raises(ValueError):
         gmres(np.eye(2), np.ones(2), restart=0)
+
+
+def test_iterative_solvers_agree_with_lu():
+    from numkit.linalg import solve as lu_solve_direct
+
+    a = dominant_tridiag(12)
+    b = np.random.default_rng(40).standard_normal(12)
+    reference = lu_solve_direct(a, b)
+    results = {
+        "jacobi": jacobi(a, b, tol=1e-10),
+        "gauss_seidel": gauss_seidel(a, b, tol=1e-10),
+        "sor": sor(a, b, omega=1.25, tol=1e-10),
+        "cg": conjugate_gradient(a, b, tol=1e-10),
+        "gmres": gmres(a, b, tol=1e-10),
+    }
+    for name, result in results.items():
+        assert result.converged, name
+        np.testing.assert_allclose(result.x, reference, atol=1e-6,
+                                   err_msg=name)
