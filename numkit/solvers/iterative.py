@@ -12,12 +12,11 @@ drops below ``tol * ||b||`` (or ``tol`` in absolute terms when
 initial guess, in ``residual_history``.
 """
 
-from dataclasses import dataclass, field
-
 import numpy as np
 
 from ..linalg import back_substitution
 from ..utils import require_square, require_vector
+from .result import IterativeResult
 
 __all__ = [
     "IterativeResult",
@@ -27,29 +26,6 @@ __all__ = [
     "jacobi",
     "sor",
 ]
-
-
-@dataclass
-class IterativeResult:
-    """Outcome of an iterative solver run.
-
-    Attributes
-    ----------
-    x : numpy.ndarray
-        Best iterate found.
-    converged : bool
-        Whether the stopping criterion was met within ``max_iter``.
-    iterations : int
-        Number of iterations performed.
-    residual_history : list of float
-        Residual norm ``||b - A x_k||`` of every iterate, starting with
-        the initial guess. Its length is ``iterations + 1``.
-    """
-
-    x: np.ndarray
-    converged: bool
-    iterations: int
-    residual_history: list = field(default_factory=list)
 
 
 def _residual_cutoff(b, tol):

@@ -6,13 +6,13 @@ of a fixed sequence of eliminations.
 """
 
 from .iterative import (
-    IterativeResult,
     conjugate_gradient,
     gauss_seidel,
     gmres,
     jacobi,
     sor,
 )
+from .result import IterativeResult
 
 __all__ = [
     "IterativeResult",
