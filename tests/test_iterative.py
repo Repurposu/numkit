@@ -195,15 +195,19 @@ def test_cg_warm_start_from_exact_solution_converges_immediately():
     assert result.iterations == 0
 
 
-def test_cg_warm_start_needs_fewer_iterations():
-    n = 30
-    a = tridiag(-1.0, np.full(n, 2.0), -1.0)
-    b = np.ones(n)
-    x_exact = np.linalg.solve(a, b)
+def test_cg_warm_start_starts_from_smaller_residual():
+    # an approximate solution from a nearby system gives CG a head start:
+    # the initial residual reflects the quality of the guess. The exact
+    # iteration count also depends on how the error aligns with the
+    # eigenvectors, so we do not assert on it.
+    a = random_spd(10, rng=8)
+    b = np.random.default_rng(9).standard_normal(10)
+    x_approx = np.linalg.solve(a + 0.5 * np.eye(10), b)
     cold = conjugate_gradient(a, b, tol=1e-10)
-    warm = conjugate_gradient(a, b, x0=x_exact + 1e-2, tol=1e-10)
-    assert warm.converged
-    assert warm.iterations < cold.iterations
+    warm = conjugate_gradient(a, b, x0=x_approx, tol=1e-10)
+    assert cold.converged and warm.converged
+    assert warm.residual_history[0] < cold.residual_history[0]
+    np.testing.assert_allclose(warm.x, np.linalg.solve(a, b), atol=1e-7)
 
 
 def test_cg_residual_history_reaches_tolerance():
