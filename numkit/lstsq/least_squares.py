@@ -9,10 +9,15 @@ raise ``LinAlgError`` otherwise.
 
 import numpy as np
 
-from ..linalg import cholesky, cholesky_solve
+from ..linalg import (
+    back_substitution,
+    cholesky,
+    cholesky_solve,
+    householder_qr,
+)
 from ..utils import as_float_array, require_vector
 
-__all__ = ["lstsq_normal"]
+__all__ = ["lstsq_normal", "lstsq_qr"]
 
 
 def _validate_lstsq_inputs(a, b):
@@ -55,3 +60,35 @@ def lstsq_normal(a, b):
     rhs = a.T @ b
     l = cholesky(gram)
     return cholesky_solve(l, rhs)
+
+
+def lstsq_qr(a, b):
+    """Solve the least squares problem via a QR factorization.
+
+    With the reduced factorization ``A = Q R`` the residual norm becomes
+    ``||Q^T b - R x||`` (orthogonal maps preserve norms), and the top
+    ``n`` rows give the triangular system ``R x = (Q^T b)[:n]``. This is
+    backward stable regardless of conditioning, at about twice the cost of
+    the normal equations.
+
+    Parameters
+    ----------
+    a : array_like
+        Coefficient matrix with shape ``(m, n)``, ``m >= n``, full
+        column rank.
+    b : array_like
+        Right-hand side of length ``m``.
+
+    Returns
+    -------
+    numpy.ndarray
+        The least squares solution.
+    """
+    a, b = _validate_lstsq_inputs(a, b)
+    n = a.shape[1]
+    q, r = householder_qr(a, mode="reduced")
+    diag = np.abs(np.diag(r))
+    tol = n * np.finfo(float).eps * float(np.abs(a).max())
+    if np.any(diag <= tol):
+        raise np.linalg.LinAlgError("A is rank deficient")
+    return back_substitution(r, q.T @ b)
