@@ -15,9 +15,9 @@ from ..linalg import (
     cholesky_solve,
     householder_qr,
 )
-from ..utils import as_float_array, require_vector
+from ..utils import as_float_array, require_vector, vandermonde
 
-__all__ = ["lstsq_normal", "lstsq_qr"]
+__all__ = ["lstsq_normal", "lstsq_qr", "polyfit"]
 
 
 def _validate_lstsq_inputs(a, b):
@@ -92,3 +92,38 @@ def lstsq_qr(a, b):
     if np.any(diag <= tol):
         raise np.linalg.LinAlgError("A is rank deficient")
     return back_substitution(r, q.T @ b)
+
+
+def polyfit(x, y, degree):
+    """Fit a polynomial to data in the least squares sense.
+
+    Finds the coefficients ``c_0 ... c_degree`` minimizing
+    ``sum_i (y_i - sum_k c_k x_i^k)^2``. Coefficients are returned in
+    ascending powers, so ``c[0]`` is the constant term.
+
+    Parameters
+    ----------
+    x, y : array_like
+        Sample points and observed values, same length.
+    degree : int
+        Polynomial degree. Needs at least ``degree + 1`` points.
+
+    Returns
+    -------
+    numpy.ndarray
+        Coefficient vector of length ``degree + 1``.
+    """
+    x = as_float_array(x, ndim=1, name="x")
+    y = as_float_array(y, ndim=1, name="y")
+    if x.shape != y.shape:
+        raise ValueError(
+            f"x and y must have the same length, got {x.shape[0]} and "
+            f"{y.shape[0]}"
+        )
+    if degree < 0:
+        raise ValueError(f"degree must be non-negative, got {degree}")
+    if x.size < degree + 1:
+        raise ValueError(
+            f"need at least degree + 1 = {degree + 1} points, got {x.size}"
+        )
+    return lstsq_qr(vandermonde(x, degree), y)
