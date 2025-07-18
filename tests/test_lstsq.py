@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from numkit.lstsq import lstsq_normal, lstsq_qr
+from numkit.lstsq import lstsq_normal, lstsq_qr, polyfit
 
 
 def test_normal_equations_recover_exact_system():
@@ -70,3 +70,34 @@ def test_qr_lstsq_rank_deficient_raises():
 def test_qr_lstsq_shape_errors():
     with pytest.raises(ValueError):
         lstsq_qr(np.ones((2, 3)), np.ones(2))
+
+
+def test_polyfit_recovers_exact_quadratic():
+    x = np.linspace(-1.0, 1.0, 25)
+    y = 1.0 + 2.0 * x - 3.0 * x**2
+    coeffs = polyfit(x, y, 2)
+    np.testing.assert_allclose(coeffs, [1.0, 2.0, -3.0], atol=1e-9)
+
+
+def test_polyfit_handles_noise():
+    rng = np.random.default_rng(4)
+    x = np.linspace(0.0, 2.0, 50)
+    y = -0.5 + x + 0.25 * x**2 + 0.02 * rng.standard_normal(50)
+    coeffs = polyfit(x, y, 2)
+    np.testing.assert_allclose(coeffs, [-0.5, 1.0, 0.25], atol=0.05)
+
+
+def test_polyfit_linear():
+    x = np.arange(10.0)
+    y = 3.0 * x - 1.0
+    coeffs = polyfit(x, y, 1)
+    np.testing.assert_allclose(coeffs, [-1.0, 3.0], atol=1e-10)
+
+
+def test_polyfit_input_errors():
+    with pytest.raises(ValueError):
+        polyfit([1.0, 2.0], [1.0], 1)
+    with pytest.raises(ValueError):
+        polyfit([1.0, 2.0], [1.0, 2.0], -1)
+    with pytest.raises(ValueError):
+        polyfit([1.0, 2.0], [1.0, 2.0], 2)
