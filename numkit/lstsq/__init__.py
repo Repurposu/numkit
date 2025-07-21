@@ -6,6 +6,6 @@ exact solution; least squares picks the ``x`` that makes the residual
 several routes to that minimizer with different stability/cost tradeoffs.
 """
 
-from .least_squares import lstsq_normal, lstsq_qr, polyfit
+from .least_squares import LstsqResult, lstsq_normal, lstsq_qr, polyfit
 
-__all__ = ["lstsq_normal", "lstsq_qr", "polyfit"]
+__all__ = ["LstsqResult", "lstsq_normal", "lstsq_qr", "polyfit"]

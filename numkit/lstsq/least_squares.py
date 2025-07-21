@@ -7,6 +7,8 @@ Given ``A`` of shape ``(m, n)`` with ``m >= n`` and a right-hand side
 raise ``LinAlgError`` otherwise.
 """
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from ..linalg import (
@@ -17,7 +19,30 @@ from ..linalg import (
 )
 from ..utils import as_float_array, require_vector, vandermonde
 
-__all__ = ["lstsq_normal", "lstsq_qr", "polyfit"]
+__all__ = ["LstsqResult", "lstsq_normal", "lstsq_qr", "polyfit"]
+
+
+@dataclass
+class LstsqResult:
+    """Outcome of a least squares solve.
+
+    Attributes
+    ----------
+    x : numpy.ndarray
+        The least squares solution.
+    residual_norm : float
+        ``||b - A x||_2`` at the solution.
+    rank : int
+        Numerical column rank of ``A`` (equal to the number of columns
+        for the solvers here, which require full rank).
+    method : str
+        Which algorithm produced the result.
+    """
+
+    x: np.ndarray
+    residual_norm: float
+    rank: int
+    method: str
 
 
 def _validate_lstsq_inputs(a, b):
@@ -59,7 +84,13 @@ def lstsq_normal(a, b):
     gram = a.T @ a
     rhs = a.T @ b
     l = cholesky(gram)
-    return cholesky_solve(l, rhs)
+    x = cholesky_solve(l, rhs)
+    return LstsqResult(
+        x=x,
+        residual_norm=float(np.linalg.norm(b - a @ x)),
+        rank=a.shape[1],
+        method="normal",
+    )
 
 
 def lstsq_qr(a, b):
@@ -91,7 +122,13 @@ def lstsq_qr(a, b):
     tol = n * np.finfo(float).eps * float(np.abs(a).max())
     if np.any(diag <= tol):
         raise np.linalg.LinAlgError("A is rank deficient")
-    return back_substitution(r, q.T @ b)
+    x = back_substitution(r, q.T @ b)
+    return LstsqResult(
+        x=x,
+        residual_norm=float(np.linalg.norm(b - a @ x)),
+        rank=n,
+        method="qr",
+    )
 
 
 def polyfit(x, y, degree):
