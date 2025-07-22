@@ -9,14 +9,14 @@ def test_normal_equations_recover_exact_system():
     a = rng.standard_normal((6, 3))
     x_true = np.array([1.0, -2.0, 0.5])
     b = a @ x_true
-    np.testing.assert_allclose(lstsq_normal(a, b), x_true, atol=1e-10)
+    np.testing.assert_allclose(lstsq_normal(a, b).x, x_true, atol=1e-10)
 
 
 def test_normal_equations_residual_is_orthogonal_to_columns():
     rng = np.random.default_rng(1)
     a = rng.standard_normal((10, 3))
     b = rng.standard_normal(10)
-    x = lstsq_normal(a, b)
+    x = lstsq_normal(a, b).x
     # optimality condition: A^T (b - A x) == 0
     np.testing.assert_allclose(a.T @ (b - a @ x), np.zeros(3), atol=1e-10)
 
@@ -26,7 +26,7 @@ def test_normal_equations_matches_numpy():
     a = rng.standard_normal((8, 4))
     b = rng.standard_normal(8)
     expected, *_ = np.linalg.lstsq(a, b, rcond=None)
-    np.testing.assert_allclose(lstsq_normal(a, b), expected, atol=1e-10)
+    np.testing.assert_allclose(lstsq_normal(a, b).x, expected, atol=1e-10)
 
 
 def test_normal_equations_shape_errors():
@@ -48,7 +48,7 @@ def test_qr_lstsq_matches_numpy():
         a = rng.standard_normal(shape)
         b = rng.standard_normal(shape[0])
         expected, *_ = np.linalg.lstsq(a, b, rcond=None)
-        np.testing.assert_allclose(lstsq_qr(a, b), expected, atol=1e-10)
+        np.testing.assert_allclose(lstsq_qr(a, b).x, expected, atol=1e-10)
 
 
 def test_qr_lstsq_on_vandermonde_system():
@@ -58,7 +58,7 @@ def test_qr_lstsq_on_vandermonde_system():
     v = np.column_stack([x**k for k in range(5)])
     coeffs = np.array([0.5, -1.0, 2.0, 0.0, 3.0])
     b = v @ coeffs
-    np.testing.assert_allclose(lstsq_qr(v, b), coeffs, atol=1e-9)
+    np.testing.assert_allclose(lstsq_qr(v, b).x, coeffs, atol=1e-9)
 
 
 def test_qr_lstsq_rank_deficient_raises():
@@ -75,7 +75,7 @@ def test_qr_lstsq_shape_errors():
 def test_polyfit_recovers_exact_quadratic():
     x = np.linspace(-1.0, 1.0, 25)
     y = 1.0 + 2.0 * x - 3.0 * x**2
-    coeffs = polyfit(x, y, 2)
+    coeffs = polyfit(x, y, 2).x
     np.testing.assert_allclose(coeffs, [1.0, 2.0, -3.0], atol=1e-9)
 
 
@@ -83,14 +83,14 @@ def test_polyfit_handles_noise():
     rng = np.random.default_rng(4)
     x = np.linspace(0.0, 2.0, 50)
     y = -0.5 + x + 0.25 * x**2 + 0.02 * rng.standard_normal(50)
-    coeffs = polyfit(x, y, 2)
+    coeffs = polyfit(x, y, 2).x
     np.testing.assert_allclose(coeffs, [-0.5, 1.0, 0.25], atol=0.05)
 
 
 def test_polyfit_linear():
     x = np.arange(10.0)
     y = 3.0 * x - 1.0
-    coeffs = polyfit(x, y, 1)
+    coeffs = polyfit(x, y, 1).x
     np.testing.assert_allclose(coeffs, [-1.0, 3.0], atol=1e-10)
 
 
