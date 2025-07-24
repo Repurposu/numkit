@@ -5,6 +5,18 @@ Given ``A`` of shape ``(m, n)`` with ``m >= n`` and a right-hand side
 ``||b - A x||_2``. The minimizer always exists; it is unique exactly when
 ``A`` has full column rank. All solvers here assume full column rank and
 raise ``LinAlgError`` otherwise.
+
+Choosing a method
+-----------------
+The normal equations are fastest but form ``A^T A``, whose condition
+number is ``kappa(A)^2``: if ``A`` already loses ``d`` digits to
+rounding, the normal equations can lose ``2 d``. A useful rule of thumb
+from the course: for a problem with condition number ``10^k``, the normal
+equations give about ``16 - 2 k`` correct digits while QR gives about
+``16 - k`` (in double precision). Use the normal equations when the
+system is well conditioned and you solve many of them; use QR when you
+cannot afford to lose the extra digits. The SVD-based solver, which also
+handles rank deficiency, will join this module once the SVD lands.
 """
 
 from dataclasses import dataclass
