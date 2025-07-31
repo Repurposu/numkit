@@ -5,11 +5,13 @@ algebra is built on: LU, Cholesky, QR, eigendecompositions and the SVD.
 """
 
 from .cholesky import cholesky, cholesky_solve, log_determinant_spd
+from .eig import EigIterationResult, power_iteration
 from .lu import determinant, inverse, lu_decompose, lu_solve, solve
 from .qr import gram_schmidt, householder_qr, qr_solve
 from .triangular import back_substitution, forward_substitution
 
 __all__ = [
+    "EigIterationResult",
     "back_substitution",
     "cholesky",
     "cholesky_solve",
@@ -20,7 +22,8 @@ __all__ = [
     "inverse",
     "log_determinant_spd",
     "lu_decompose",
-    "qr_solve",
     "lu_solve",
+    "power_iteration",
+    "qr_solve",
     "solve",
 ]

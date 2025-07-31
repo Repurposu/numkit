@@ -1,0 +1,88 @@
+"""Eigenvalue algorithms for symmetric matrices.
+
+Symmetric matrices are the friendly case of eigenvalue computation: all
+eigenvalues are real, eigenvectors can be chosen orthonormal, and the
+algorithms below exploit that structure. The general nonsymmetric case is
+not attempted here.
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from ..utils import require_square
+
+__all__ = ["EigIterationResult", "power_iteration"]
+
+
+@dataclass
+class EigIterationResult:
+    """Outcome of an iterative eigenvalue computation.
+
+    Attributes
+    ----------
+    eigval : float
+        Eigenvalue estimate (the Rayleigh quotient of ``eigvec``).
+    eigvec : numpy.ndarray
+        Eigenvector estimate, normalized to unit length.
+    converged : bool
+        Whether the stopping criterion was met within ``max_iter``.
+    iterations : int
+        Number of iterations performed.
+    """
+
+    eigval: float
+    eigvec: np.ndarray
+    converged: bool
+    iterations: int
+
+
+def _require_symmetric(a):
+    a = require_square(a)
+    if not np.allclose(a, a.T, rtol=1e-10, atol=1e-12):
+        raise ValueError("matrix must be symmetric")
+    return a
+
+
+def power_iteration(a, tol=1e-8, max_iter=1000):
+    """Find the dominant eigenpair of a symmetric matrix.
+
+    Repeatedly applies ``A`` to a vector: the component along the
+    eigenvector with the largest ``|eigenvalue|`` grows fastest, so the
+    normalized iterates align with it. The eigenvalue is read off as the
+    Rayleigh quotient ``x^T A x``. The method fails if the starting
+    vector is exactly orthogonal to the dominant eigenspace, which the
+    simple deterministic start below does not guard against.
+
+    Parameters
+    ----------
+    a : array_like
+        Symmetric input matrix.
+    tol : float, optional
+        Stop when successive Rayleigh quotients agree to this relative
+        tolerance.
+    max_iter : int, optional
+        Maximum number of iterations.
+
+    Returns
+    -------
+    EigIterationResult
+    """
+    a = require_square(a)
+    n = a.shape[0]
+    x = np.ones(n) / np.sqrt(n)
+    eigval = float(x @ a @ x)
+    converged = False
+    iterations = max_iter
+    for it in range(1, max_iter + 1):
+        y = a @ x
+        norm_y = float(np.linalg.norm(y))
+        if norm_y == 0.0:
+            # A x == 0 means x is an eigenvector with eigenvalue 0
+            return EigIterationResult(0.0, x, True, it)
+        x = y / norm_y
+        new_eigval = float(x @ a @ x)
+        if abs(new_eigval - eigval) <= tol * max(1.0, abs(new_eigval)):
+            return EigIterationResult(new_eigval, x, True, it)
+        eigval = new_eigval
+    return EigIterationResult(eigval, x, converged, iterations)
