@@ -11,8 +11,9 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..utils import require_square
+from .lu import lu_decompose, lu_solve
 
-__all__ = ["EigIterationResult", "power_iteration"]
+__all__ = ["EigIterationResult", "inverse_iteration", "power_iteration"]
 
 
 @dataclass
@@ -86,3 +87,54 @@ def power_iteration(a, tol=1e-8, max_iter=1000):
             return EigIterationResult(new_eigval, x, True, it)
         eigval = new_eigval
     return EigIterationResult(eigval, x, converged, iterations)
+
+
+def inverse_iteration(a, shift, tol=1e-10, max_iter=100):
+    """Find the eigenpair closest to a given shift.
+
+    Inverse iteration runs the power method on ``(A - shift I)^{-1}``,
+    whose dominant eigenvalue corresponds to the eigenvalue of ``A``
+    nearest the shift. One factorization of ``A - shift I`` is reused at
+    every step, so each iteration only costs a triangular solve. Combined
+    with a good shift (for example from the QR algorithm), this is how
+    eigenvectors are computed in practice.
+
+    Parameters
+    ----------
+    a : array_like
+        Symmetric input matrix.
+    shift : float
+        Target value; the eigenvalue closest to it is found.
+    tol : float, optional
+        Stop when successive Rayleigh quotients agree to this relative
+        tolerance.
+    max_iter : int, optional
+        Maximum number of iterations.
+
+    Returns
+    -------
+    EigIterationResult
+
+    Raises
+    ------
+    numpy.linalg.LinAlgError
+        If the shift equals an eigenvalue exactly, so that
+        ``A - shift I`` is singular.
+    """
+    a = require_square(a)
+    n = a.shape[0]
+    p, l, u = lu_decompose(a - shift * np.eye(n))
+    x = np.ones(n) / np.sqrt(n)
+    eigval = float(x @ a @ x)
+    iterations = max_iter
+    for it in range(1, max_iter + 1):
+        y = lu_solve(p, l, u, x)
+        norm_y = float(np.linalg.norm(y))
+        if norm_y == 0.0:
+            break
+        x = y / norm_y
+        new_eigval = float(x @ a @ x)
+        if abs(new_eigval - eigval) <= tol * max(1.0, abs(new_eigval)):
+            return EigIterationResult(new_eigval, x, True, it)
+        eigval = new_eigval
+    return EigIterationResult(eigval, x, False, iterations)
