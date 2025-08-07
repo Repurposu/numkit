@@ -1,7 +1,11 @@
 import numpy as np
 import pytest
 
-from numkit.linalg import inverse_iteration, power_iteration
+from numkit.linalg import (
+    inverse_iteration,
+    power_iteration,
+    tridiagonalize,
+)
 
 
 def test_power_iteration_on_diagonal():
@@ -74,3 +78,45 @@ def test_inverse_iteration_exact_shift_raises():
     a = np.diag([1.0, 2.0])
     with pytest.raises(np.linalg.LinAlgError):
         inverse_iteration(a, shift=1.0)
+
+
+def test_tridiagonalize_structure():
+    rng = np.random.default_rng(2)
+    m = rng.standard_normal((6, 6))
+    a = m + m.T
+    t, q = tridiagonalize(a)
+    # tridiagonal: nothing outside the three central diagonals
+    np.testing.assert_allclose(np.tril(t, k=-2), np.zeros((6, 6)))
+    np.testing.assert_allclose(np.triu(t, k=2), np.zeros((6, 6)))
+
+
+def test_tridiagonalize_similarity():
+    rng = np.random.default_rng(3)
+    m = rng.standard_normal((6, 6))
+    a = m + m.T
+    t, q = tridiagonalize(a)
+    np.testing.assert_allclose(q @ t @ q.T, a, atol=1e-11)
+    np.testing.assert_allclose(q.T @ q, np.eye(6), atol=1e-12)
+
+
+def test_tridiagonalize_preserves_eigenvalues():
+    rng = np.random.default_rng(4)
+    m = rng.standard_normal((7, 7))
+    a = m + m.T
+    t, _ = tridiagonalize(a)
+    np.testing.assert_allclose(
+        np.linalg.eigvalsh(t), np.linalg.eigvalsh(a), atol=1e-10
+    )
+
+
+def test_tridiagonalize_small_sizes():
+    for n in (1, 2):
+        a = np.ones((n, n))
+        t, q = tridiagonalize(a)
+        np.testing.assert_allclose(t, a)
+        np.testing.assert_allclose(q, np.eye(n))
+
+
+def test_tridiagonalize_rejects_nonsymmetric():
+    with pytest.raises(ValueError, match="symmetric"):
+        tridiagonalize(np.array([[1.0, 2.0], [3.0, 4.0]]))
