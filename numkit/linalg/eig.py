@@ -13,7 +13,12 @@ import numpy as np
 from ..utils import require_square
 from .lu import lu_decompose, lu_solve
 
-__all__ = ["EigIterationResult", "inverse_iteration", "power_iteration"]
+__all__ = [
+    "EigIterationResult",
+    "inverse_iteration",
+    "power_iteration",
+    "tridiagonalize",
+]
 
 
 @dataclass
@@ -138,3 +143,60 @@ def inverse_iteration(a, shift, tol=1e-10, max_iter=100):
             return EigIterationResult(new_eigval, x, True, it)
         eigval = new_eigval
     return EigIterationResult(eigval, x, False, iterations)
+
+
+def tridiagonalize(a):
+    """Reduce a symmetric matrix to tridiagonal form by Householder
+    similarity transformations.
+
+    Finds an orthogonal ``Q`` and tridiagonal ``T`` with
+    ``A = Q T Q^T``. Similarity preserves eigenvalues, and subsequent QR
+    iteration on a tridiagonal matrix is far cheaper than on a full one,
+    so this reduction is the standard first step of symmetric eigensolvers.
+
+    Parameters
+    ----------
+    a : array_like
+        Symmetric input matrix.
+
+    Returns
+    -------
+    t : numpy.ndarray
+        Symmetric tridiagonal matrix.
+    q : numpy.ndarray
+        Orthogonal accumulation of the Householder reflectors.
+
+    Raises
+    ------
+    ValueError
+        If ``a`` is not symmetric.
+    """
+    a = _require_symmetric(a)
+    n = a.shape[0]
+    t = a.copy()
+    q = np.eye(n)
+    for k in range(n - 2):
+        x = t[k + 1:, k]
+        xnorm = float(np.linalg.norm(x))
+        if xnorm == 0.0:
+            continue
+        v = x.copy()
+        v[0] += np.copysign(xnorm, x[0])
+        v /= float(np.linalg.norm(v))
+        alpha = -float(np.copysign(xnorm, x[0]))
+        sub = t[k + 1:, k + 1:]
+        pvec = sub @ v
+        c = float(v @ pvec)
+        sub = (
+            sub
+            - 2.0 * np.outer(v, pvec)
+            - 2.0 * np.outer(pvec, v)
+            + 4.0 * c * np.outer(v, v)
+        )
+        t[k + 1:, k + 1:] = sub
+        t[k + 1:, k] = 0.0
+        t[k, k + 1:] = 0.0
+        t[k + 1, k] = alpha
+        t[k, k + 1] = alpha
+        q[:, k + 1:] -= 2.0 * np.outer(q[:, k + 1:] @ v, v)
+    return t, q
