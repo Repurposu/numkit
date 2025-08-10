@@ -9,6 +9,7 @@ from .eig import (
     EigIterationResult,
     inverse_iteration,
     power_iteration,
+    qr_algorithm,
     tridiagonalize,
 )
 from .lu import determinant, inverse, lu_decompose, lu_solve, solve
@@ -30,6 +31,7 @@ __all__ = [
     "lu_decompose",
     "lu_solve",
     "power_iteration",
+    "qr_algorithm",
     "qr_solve",
     "solve",
     "tridiagonalize",

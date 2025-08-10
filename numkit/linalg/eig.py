@@ -12,11 +12,13 @@ import numpy as np
 
 from ..utils import require_square
 from .lu import lu_decompose, lu_solve
+from .qr import householder_qr
 
 __all__ = [
     "EigIterationResult",
     "inverse_iteration",
     "power_iteration",
+    "qr_algorithm",
     "tridiagonalize",
 ]
 
@@ -200,3 +202,44 @@ def tridiagonalize(a):
         t[k, k + 1] = alpha
         q[:, k + 1:] -= 2.0 * np.outer(q[:, k + 1:] @ v, v)
     return t, q
+
+
+def qr_algorithm(a, tol=1e-10, max_iter=1000):
+    """Eigenvalues of a symmetric matrix by (unshifted) QR iteration.
+
+    The iteration factors ``A_k = Q_k R_k`` and sets ``A_{k+1} = R_k Q_k``.
+    Since ``A_{k+1} = Q_k^T A_k Q_k``, every step is a similarity
+    transformation: eigenvalues are preserved while the matrix converges
+    to diagonal form (for distinct eigenvalue magnitudes). The diagonal
+    entries at convergence are the eigenvalues.
+
+    This version works on the full matrix and is intended as a readable
+    reference; practical codes tridiagonalize first and use shifts.
+
+    Parameters
+    ----------
+    a : array_like
+        Symmetric input matrix.
+    tol : float, optional
+        Stop when the Frobenius norm of the off-diagonal part is at most
+        ``tol`` times the largest diagonal entry.
+    max_iter : int, optional
+        Maximum number of QR steps.
+
+    Returns
+    -------
+    numpy.ndarray
+        Eigenvalues in ascending order.
+    """
+    a = _require_symmetric(a)
+    t = a.copy()
+    n = a.shape[0]
+    for it in range(1, max_iter + 1):
+        q, r = householder_qr(t, mode="full")
+        t = r @ q
+        t = 0.5 * (t + t.T)
+        off = float(np.linalg.norm(np.tril(t, k=-1)))
+        scale = max(1.0, float(np.abs(np.diag(t)).max()))
+        if off <= tol * scale:
+            return np.sort(np.diag(t))
+    return np.sort(np.diag(t))
