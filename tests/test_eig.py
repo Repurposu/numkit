@@ -4,6 +4,7 @@ import pytest
 from numkit.linalg import (
     inverse_iteration,
     power_iteration,
+    qr_algorithm,
     tridiagonalize,
 )
 
@@ -120,3 +121,32 @@ def test_tridiagonalize_small_sizes():
 def test_tridiagonalize_rejects_nonsymmetric():
     with pytest.raises(ValueError, match="symmetric"):
         tridiagonalize(np.array([[1.0, 2.0], [3.0, 4.0]]))
+
+
+def test_qr_algorithm_matches_numpy_on_diagonal():
+    a = np.diag([4.0, 1.0, 8.0, 2.0])
+    np.testing.assert_allclose(qr_algorithm(a), [1.0, 2.0, 4.0, 8.0],
+                               atol=1e-8)
+
+
+def test_qr_algorithm_matches_numpy_on_random_symmetric():
+    rng = np.random.default_rng(5)
+    for n in range(2, 7):
+        m = rng.standard_normal((n, n))
+        a = m + m.T
+        np.testing.assert_allclose(
+            qr_algorithm(a), np.linalg.eigvalsh(a), atol=1e-8
+        )
+
+
+def test_qr_algorithm_hilbert():
+    from numkit.utils import hilbert
+
+    a = hilbert(4)
+    np.testing.assert_allclose(
+        qr_algorithm(a), np.linalg.eigvalsh(a), atol=1e-8
+    )
+
+
+def test_qr_algorithm_1x1():
+    np.testing.assert_allclose(qr_algorithm([[3.5]]), [3.5])
