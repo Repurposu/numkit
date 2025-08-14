@@ -62,6 +62,11 @@ def power_iteration(a, tol=1e-8, max_iter=1000):
     vector is exactly orthogonal to the dominant eigenspace, which the
     simple deterministic start below does not guard against.
 
+    Convergence is judged on the residual ``||A x - lambda x||`` rather
+    than on the change of the Rayleigh quotient: when the two largest
+    eigenvalue magnitudes are close, the quotient can appear settled long
+    before the vector has aligned.
+
     Parameters
     ----------
     a : array_like
@@ -90,7 +95,8 @@ def power_iteration(a, tol=1e-8, max_iter=1000):
             return EigIterationResult(0.0, x, True, it)
         x = y / norm_y
         new_eigval = float(x @ a @ x)
-        if abs(new_eigval - eigval) <= tol * max(1.0, abs(new_eigval)):
+        residual = float(np.linalg.norm(a @ x - new_eigval * x))
+        if residual <= tol * max(1.0, abs(new_eigval)):
             return EigIterationResult(new_eigval, x, True, it)
         eigval = new_eigval
     return EigIterationResult(eigval, x, converged, iterations)
