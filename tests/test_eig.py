@@ -150,3 +150,31 @@ def test_qr_algorithm_hilbert():
 
 def test_qr_algorithm_1x1():
     np.testing.assert_allclose(qr_algorithm([[3.5]]), [3.5])
+
+
+def test_shifted_qr_matches_numpy():
+    rng = np.random.default_rng(6)
+    for n in range(2, 7):
+        m = rng.standard_normal((n, n))
+        a = m + m.T
+        np.testing.assert_allclose(
+            qr_algorithm(a, shift=True), np.linalg.eigvalsh(a), atol=1e-8
+        )
+
+
+def _clustered_symmetric():
+    # eigenvalues 1 and 1.001 make unshifted iteration crawl
+    rng = np.random.default_rng(7)
+    m = rng.standard_normal((4, 4))
+    q0, _ = np.linalg.qr(m)
+    d = np.diag([1.0, 1.001, 3.0, 5.0])
+    return q0 @ d @ q0.T
+
+
+def test_shifted_qr_converges_when_unshifted_stalls():
+    a = _clustered_symmetric()
+    unshifted = qr_algorithm(a, shift=False, max_iter=100)
+    shifted = qr_algorithm(a, shift=True, max_iter=100)
+    expected = np.linalg.eigvalsh(a)
+    np.testing.assert_allclose(shifted, expected, atol=1e-8)
+    assert not np.allclose(unshifted, expected, atol=1e-8)
