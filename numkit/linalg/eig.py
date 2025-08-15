@@ -18,6 +18,7 @@ __all__ = [
     "EigIterationResult",
     "inverse_iteration",
     "power_iteration",
+    "eigh",
     "qr_algorithm",
     "tridiagonalize",
 ]
@@ -259,3 +260,31 @@ def qr_algorithm(a, shift=False, tol=1e-10, max_iter=1000):
         if off <= tol * scale:
             return np.sort(np.diag(t))
     return np.sort(np.diag(t))
+
+
+def eigh(a):
+    """Eigenvalues of a symmetric matrix.
+
+    The pipeline mirrors the classical symmetric eigensolver: reduce to
+    tridiagonal form with Householder reflectors, then run shifted QR
+    iteration on the tridiagonal. Eigenvalues come back sorted in
+    ascending order, like ``numpy.linalg.eigvalsh``.
+
+    Parameters
+    ----------
+    a : array_like
+        Symmetric input matrix.
+
+    Returns
+    -------
+    numpy.ndarray
+        Eigenvalues in ascending order.
+
+    Raises
+    ------
+    ValueError
+        If ``a`` is not symmetric.
+    """
+    a = _require_symmetric(a)
+    t, _ = tridiagonalize(a)
+    return qr_algorithm(t, shift=True)

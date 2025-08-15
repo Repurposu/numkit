@@ -8,6 +8,7 @@ from .cholesky import cholesky, cholesky_solve, log_determinant_spd
 from .eig import (
     EigIterationResult,
     inverse_iteration,
+    eigh,
     power_iteration,
     qr_algorithm,
     tridiagonalize,
@@ -22,6 +23,7 @@ __all__ = [
     "cholesky",
     "cholesky_solve",
     "determinant",
+    "eigh",
     "forward_substitution",
     "gram_schmidt",
     "householder_qr",
