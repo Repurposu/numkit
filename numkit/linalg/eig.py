@@ -210,8 +210,8 @@ def tridiagonalize(a):
     return t, q
 
 
-def qr_algorithm(a, tol=1e-10, max_iter=1000):
-    """Eigenvalues of a symmetric matrix by (unshifted) QR iteration.
+def qr_algorithm(a, shift=False, tol=1e-10, max_iter=1000):
+    """Eigenvalues of a symmetric matrix by QR iteration.
 
     The iteration factors ``A_k = Q_k R_k`` and sets ``A_{k+1} = R_k Q_k``.
     Since ``A_{k+1} = Q_k^T A_k Q_k``, every step is a similarity
@@ -219,13 +219,21 @@ def qr_algorithm(a, tol=1e-10, max_iter=1000):
     to diagonal form (for distinct eigenvalue magnitudes). The diagonal
     entries at convergence are the eigenvalues.
 
+    With ``shift=True`` each step uses the Rayleigh quotient shift
+    ``mu = (A_k)[-1, -1]``: factor ``A_k - mu I`` and set
+    ``A_{k+1} = R_k Q_k + mu I``. The shift is an eigenvalue estimate,
+    so the shifted iteration converges much faster once it gets close to
+    an eigenvalue.
+
     This version works on the full matrix and is intended as a readable
-    reference; practical codes tridiagonalize first and use shifts.
+    reference; practical codes tridiagonalize first.
 
     Parameters
     ----------
     a : array_like
         Symmetric input matrix.
+    shift : bool, optional
+        Use the Rayleigh quotient shift (recommended).
     tol : float, optional
         Stop when the Frobenius norm of the off-diagonal part is at most
         ``tol`` times the largest diagonal entry.
@@ -240,9 +248,11 @@ def qr_algorithm(a, tol=1e-10, max_iter=1000):
     a = _require_symmetric(a)
     t = a.copy()
     n = a.shape[0]
+    eye = np.eye(n)
     for it in range(1, max_iter + 1):
-        q, r = householder_qr(t, mode="full")
-        t = r @ q
+        mu = float(t[-1, -1]) if shift else 0.0
+        q, r = householder_qr(t - mu * eye, mode="full")
+        t = r @ q + mu * eye
         t = 0.5 * (t + t.T)
         off = float(np.linalg.norm(np.tril(t, k=-1)))
         scale = max(1.0, float(np.abs(np.diag(t)).max()))
