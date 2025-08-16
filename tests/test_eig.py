@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from numkit.linalg import (
+    eigh,
     inverse_iteration,
     power_iteration,
     qr_algorithm,
@@ -178,3 +179,29 @@ def test_shifted_qr_converges_when_unshifted_stalls():
     expected = np.linalg.eigvalsh(a)
     np.testing.assert_allclose(shifted, expected, atol=1e-8)
     assert not np.allclose(unshifted, expected, atol=1e-8)
+
+
+def test_eigh_matches_numpy_on_random_symmetric():
+    rng = np.random.default_rng(8)
+    for n in range(1, 8):
+        m = rng.standard_normal((n, n))
+        a = m + m.T
+        np.testing.assert_allclose(eigh(a), np.linalg.eigvalsh(a), atol=1e-8)
+
+
+def test_eigh_diagonal_input():
+    a = np.diag([5.0, -1.0, 3.0])
+    np.testing.assert_allclose(eigh(a), [-1.0, 3.0, 5.0], atol=1e-10)
+
+
+def test_eigh_hilbert():
+    from numkit.utils import hilbert
+
+    np.testing.assert_allclose(
+        eigh(hilbert(4)), np.linalg.eigvalsh(hilbert(4)), atol=1e-9
+    )
+
+
+def test_eigh_rejects_nonsymmetric():
+    with pytest.raises(ValueError):
+        eigh(np.array([[1.0, 2.0], [3.0, 4.0]]))
