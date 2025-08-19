@@ -263,12 +263,19 @@ def qr_algorithm(a, shift=False, tol=1e-10, max_iter=1000):
 
 
 def eigh(a):
-    """Eigenvalues of a symmetric matrix.
+    """Eigendecomposition of a symmetric matrix.
 
     The pipeline mirrors the classical symmetric eigensolver: reduce to
-    tridiagonal form with Householder reflectors, then run shifted QR
-    iteration on the tridiagonal. Eigenvalues come back sorted in
-    ascending order, like ``numpy.linalg.eigvalsh``.
+    tridiagonal form with Householder reflectors, run shifted QR
+    iteration for the eigenvalues, then recover one eigenvector per
+    eigenvalue with inverse iteration. Eigenvalues come back sorted in
+    ascending order, like ``numpy.linalg.eigvalsh``, with the matching
+    eigenvector in the corresponding column.
+
+    Limits: the matrix must be symmetric, and eigenvalues should be
+    reasonably separated. Repeated eigenvalues are handled only insofar
+    as inverse iteration still finds some vector in the eigenspace; the
+    returned vectors are then not guaranteed to span it fully.
 
     Parameters
     ----------
@@ -277,8 +284,10 @@ def eigh(a):
 
     Returns
     -------
-    numpy.ndarray
+    eigvals : numpy.ndarray
         Eigenvalues in ascending order.
+    eigvecs : numpy.ndarray
+        Orthonormal eigenvectors as columns.
 
     Raises
     ------
@@ -286,5 +295,16 @@ def eigh(a):
         If ``a`` is not symmetric.
     """
     a = _require_symmetric(a)
+    n = a.shape[0]
     t, _ = tridiagonalize(a)
-    return qr_algorithm(t, shift=True)
+    eigvals = qr_algorithm(t, shift=True)
+    eigvecs = np.empty((n, n))
+    for i, lam in enumerate(eigvals):
+        try:
+            result = inverse_iteration(a, shift=lam, max_iter=100)
+        except np.linalg.LinAlgError:
+            # the shift landed exactly on the eigenvalue; nudge it
+            nudge = 1e-8 * max(1.0, abs(lam))
+            result = inverse_iteration(a, shift=lam + nudge, max_iter=100)
+        eigvecs[:, i] = result.eigvec
+    return eigvals, eigvecs
