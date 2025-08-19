@@ -186,19 +186,30 @@ def test_eigh_matches_numpy_on_random_symmetric():
     for n in range(1, 8):
         m = rng.standard_normal((n, n))
         a = m + m.T
-        np.testing.assert_allclose(eigh(a), np.linalg.eigvalsh(a), atol=1e-8)
+        eigvals, eigvecs = eigh(a)
+        np.testing.assert_allclose(eigvals, np.linalg.eigvalsh(a), atol=1e-8)
+        np.testing.assert_allclose(
+            eigvecs.T @ eigvecs, np.eye(n), atol=1e-6
+        )
+        np.testing.assert_allclose(
+            a @ eigvecs, eigvecs @ np.diag(eigvals), atol=1e-6
+        )
 
 
 def test_eigh_diagonal_input():
     a = np.diag([5.0, -1.0, 3.0])
-    np.testing.assert_allclose(eigh(a), [-1.0, 3.0, 5.0], atol=1e-10)
+    eigvals, eigvecs = eigh(a)
+    np.testing.assert_allclose(eigvals, [-1.0, 3.0, 5.0], atol=1e-10)
+    # columns must be the standard basis (up to signs), in eigval order
+    np.testing.assert_allclose(np.abs(eigvecs), np.eye(3), atol=1e-8)
 
 
 def test_eigh_hilbert():
     from numkit.utils import hilbert
 
+    eigvals, _ = eigh(hilbert(4))
     np.testing.assert_allclose(
-        eigh(hilbert(4)), np.linalg.eigvalsh(hilbert(4)), atol=1e-9
+        eigvals, np.linalg.eigvalsh(hilbert(4)), atol=1e-9
     )
 
 
