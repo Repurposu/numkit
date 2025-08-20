@@ -216,3 +216,14 @@ def test_eigh_hilbert():
 def test_eigh_rejects_nonsymmetric():
     with pytest.raises(ValueError):
         eigh(np.array([[1.0, 2.0], [3.0, 4.0]]))
+
+
+def test_shifted_qr_does_not_stall_on_regression_case():
+    # seed found by the property tests: pure Rayleigh quotient shifts
+    # stall on this matrix, the Wilkinson shift converges
+    rng = np.random.default_rng(28592968)
+    m = rng.standard_normal((5, 5))
+    a = m + m.T
+    np.testing.assert_allclose(
+        qr_algorithm(a, shift=True), np.linalg.eigvalsh(a), atol=1e-8
+    )

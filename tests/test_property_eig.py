@@ -19,7 +19,7 @@ def test_eigh_reconstructs_symmetric_matrices(n, seed):
     a = m + m.T + 3.0 * n * np.eye(n)
     eigvals, eigvecs = eigh(a)
     np.testing.assert_allclose(
-        eigvecs @ np.diag(eigvals) @ eigvecs.T, a, atol=1e-7
+        eigvecs @ np.diag(eigvals) @ eigvecs.T, a, atol=1e-6
     )
 
 

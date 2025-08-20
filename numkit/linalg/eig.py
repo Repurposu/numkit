@@ -220,11 +220,13 @@ def qr_algorithm(a, shift=False, tol=1e-10, max_iter=1000):
     to diagonal form (for distinct eigenvalue magnitudes). The diagonal
     entries at convergence are the eigenvalues.
 
-    With ``shift=True`` each step uses the Rayleigh quotient shift
-    ``mu = (A_k)[-1, -1]``: factor ``A_k - mu I`` and set
-    ``A_{k+1} = R_k Q_k + mu I``. The shift is an eigenvalue estimate,
-    so the shifted iteration converges much faster once it gets close to
-    an eigenvalue.
+    With ``shift=True`` each step uses the Wilkinson shift: ``mu`` is
+    the eigenvalue of the trailing ``2 x 2`` block that lies closest to
+    its bottom-right entry. The factorization is then of ``A_k - mu I``
+    and the next iterate is ``R_k Q_k + mu I``. The plain Rayleigh
+    quotient shift ``mu = (A_k)[-1, -1]`` is faster to write down but
+    can stall on some matrices; the Wilkinson shift avoids that and
+    converges cubically once close to an eigenvalue.
 
     This version works on the full matrix and is intended as a readable
     reference; practical codes tridiagonalize first.
@@ -251,7 +253,7 @@ def qr_algorithm(a, shift=False, tol=1e-10, max_iter=1000):
     n = a.shape[0]
     eye = np.eye(n)
     for it in range(1, max_iter + 1):
-        mu = float(t[-1, -1]) if shift else 0.0
+        mu = _wilkinson_shift(t) if shift else 0.0
         q, r = householder_qr(t - mu * eye, mode="full")
         t = r @ q + mu * eye
         t = 0.5 * (t + t.T)
@@ -260,6 +262,27 @@ def qr_algorithm(a, shift=False, tol=1e-10, max_iter=1000):
         if off <= tol * scale:
             return np.sort(np.diag(t))
     return np.sort(np.diag(t))
+
+
+def _wilkinson_shift(t):
+    """Wilkinson shift: the eigenvalue of the trailing 2x2 block that is
+    closest to its bottom-right entry.
+
+    For the block ``[[a, b], [b, d]]`` the eigenvalues are
+    ``d - delta +- sqrt(delta^2 + b^2)`` with ``delta = (a - d) / 2``;
+    the one nearer to ``d`` can be computed without cancellation as
+    ``d - sign(delta) * b^2 / (|delta| + sqrt(delta^2 + b^2))``.
+    """
+    if t.shape[0] == 1:
+        return float(t[0, 0])
+    a = t[-2, -2]
+    b = t[-2, -1]
+    d = t[-1, -1]
+    delta = (a - d) / 2.0
+    return float(
+        d
+        - np.sign(delta) * b * b / (abs(delta) + np.sqrt(delta * delta + b * b))
+    )
 
 
 def eigh(a):
