@@ -41,3 +41,29 @@ def test_svd_of_rank_one_matrix():
     expected = np.linalg.norm(u0) * np.linalg.norm(v0)
     assert s[0] == pytest.approx(expected)
     assert s[1] == pytest.approx(0.0, abs=1e-12)
+
+
+def test_svd_singular_values_match_numpy():
+    rng = np.random.default_rng(3)
+    for shape in [(6, 4), (5, 5), (8, 3)]:
+        a = rng.standard_normal(shape)
+        _, s, _ = svd(a)
+        np.testing.assert_allclose(
+            s, np.linalg.svd(a, compute_uv=False), rtol=1e-10
+        )
+
+
+def test_svd_singular_values_hilbert_match_numpy():
+    a = hilbert(6)
+    _, s, _ = svd(a)
+    np.testing.assert_allclose(
+        s, np.linalg.svd(a, compute_uv=False), rtol=1e-9
+    )
+
+
+def test_svd_u_and_v_orthonormal():
+    rng = np.random.default_rng(4)
+    a = rng.standard_normal((6, 4))
+    u, _, vt = svd(a)
+    np.testing.assert_allclose(u.T @ u, np.eye(4), atol=1e-10)
+    np.testing.assert_allclose(vt @ vt.T, np.eye(4), atol=1e-10)
