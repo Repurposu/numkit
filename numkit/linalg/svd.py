@@ -16,7 +16,7 @@ from ..utils import as_float_array
 __all__ = ["svd"]
 
 
-def svd(a, tol=1e-12, max_sweeps=30):
+def svd(a, mode="reduced", tol=1e-12, max_sweeps=30):
     """Singular value decomposition ``A = U S V^T``.
 
     Singular values are returned in descending order. For a rank
@@ -28,6 +28,12 @@ def svd(a, tol=1e-12, max_sweeps=30):
     ----------
     a : array_like
         Input matrix of shape ``(m, n)``.
+    mode : {"reduced", "full"}, optional
+        In ``"reduced"`` mode (default) ``U`` is ``(m, k)`` and ``V^T``
+        is ``(k, n)`` with ``k = min(m, n)``. In ``"full"`` mode ``U``
+        and ``V`` are completed to square orthogonal matrices; the extra
+        columns span the orthogonal complements of the column and row
+        spaces.
     tol : float, optional
         Columns are considered orthogonal when their inner product is at
         most ``tol`` times the product of their norms.
@@ -44,14 +50,38 @@ def svd(a, tol=1e-12, max_sweeps=30):
     vt : numpy.ndarray
         Right singular vectors as rows, shape ``(k, n)``.
     """
+    if mode not in ("reduced", "full"):
+        raise ValueError(f"unknown mode {mode!r}")
     a = as_float_array(a, name="A")
     m, n = a.shape
     if m < n:
         # work on the transpose so the working matrix is tall; the roles
         # of U and V swap back at the end
         u2, s, v2 = _svd_tall(a.T, tol, max_sweeps)
-        return v2.T, s, u2.T
-    return _svd_tall(a, tol, max_sweeps)
+        u, vt = v2.T, u2.T
+    else:
+        u, s, vt = _svd_tall(a, tol, max_sweeps)
+    if mode == "full":
+        u = _complete_orthonormal(u)
+        vt = _complete_orthonormal(vt.T).T
+    return u, s, vt
+
+
+def _complete_orthonormal(w):
+    """Complete orthonormal columns to a full orthogonal matrix.
+
+    The completion is a Householder QR factorization of ``w`` with the
+    signs of the ``R`` diagonal cancelled, so the first ``w.shape[1]``
+    columns of the result equal ``w`` exactly.
+    """
+    from .qr import householder_qr
+
+    q, r = householder_qr(w, mode="full")
+    k = w.shape[1]
+    signs = np.sign(np.diag(r[:k, :k]))
+    signs[signs == 0.0] = 1.0
+    q[:, :k] *= signs
+    return q
 
 
 def _svd_tall(a, tol, max_sweeps):
