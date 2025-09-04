@@ -67,3 +67,46 @@ def test_svd_u_and_v_orthonormal():
     u, _, vt = svd(a)
     np.testing.assert_allclose(u.T @ u, np.eye(4), atol=1e-10)
     np.testing.assert_allclose(vt @ vt.T, np.eye(4), atol=1e-10)
+
+
+def test_svd_full_mode_shapes_tall():
+    a = np.random.default_rng(5).standard_normal((7, 3))
+    u, s, vt = svd(a, mode="full")
+    assert u.shape == (7, 7)
+    assert s.shape == (3,)
+    assert vt.shape == (3, 3)
+    np.testing.assert_allclose(u.T @ u, np.eye(7), atol=1e-11)
+    np.testing.assert_allclose(
+        u[:, :3] @ np.diag(s) @ vt, a, atol=1e-11
+    )
+
+
+def test_svd_full_mode_shapes_wide():
+    a = np.random.default_rng(6).standard_normal((3, 7))
+    u, s, vt = svd(a, mode="full")
+    assert u.shape == (3, 3)
+    assert s.shape == (3,)
+    assert vt.shape == (7, 7)
+    np.testing.assert_allclose(vt @ vt.T, np.eye(7), atol=1e-11)
+    np.testing.assert_allclose(
+        u @ np.diag(s) @ vt[:3, :], a, atol=1e-11
+    )
+
+
+def test_svd_full_mode_shapes_square():
+    a = np.random.default_rng(7).standard_normal((4, 4))
+    u, s, vt = svd(a, mode="full")
+    assert u.shape == (4, 4)
+    assert vt.shape == (4, 4)
+
+
+def test_svd_reduced_is_default():
+    a = np.random.default_rng(8).standard_normal((6, 2))
+    u, s, vt = svd(a)
+    assert u.shape == (6, 2)
+    assert vt.shape == (2, 2)
+
+
+def test_svd_invalid_mode():
+    with pytest.raises(ValueError):
+        svd(np.eye(2), mode="thin")
