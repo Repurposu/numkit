@@ -227,3 +227,15 @@ def test_shifted_qr_does_not_stall_on_regression_case():
     np.testing.assert_allclose(
         qr_algorithm(a, shift=True), np.linalg.eigvalsh(a), atol=1e-8
     )
+
+
+def test_qr_algorithm_deflates_quickly_on_block_diagonal():
+    # two well separated 2x2 blocks: deflation should split them
+    b1 = np.array([[2.0, 0.5], [0.5, 1.0]])
+    b2 = np.array([[7.0, 0.3], [0.3, 5.0]])
+    a = np.zeros((4, 4))
+    a[:2, :2] = b1
+    a[2:, 2:] = b2
+    np.testing.assert_allclose(
+        qr_algorithm(a, shift=True), np.linalg.eigvalsh(a), atol=1e-9
+    )

@@ -228,6 +228,12 @@ def qr_algorithm(a, shift=False, tol=1e-10, max_iter=1000):
     can stall on some matrices; the Wilkinson shift avoids that and
     converges cubically once close to an eigenvalue.
 
+    Subdiagonal entries that drop to the tolerance are zeroed and their
+    block is split off (deflation), so subsequent steps only touch the
+    part of the matrix that is still moving. Without deflation the shift
+    keeps interacting with already-converged eigenvalues and progress
+    becomes painfully slow.
+
     This version works on the full matrix and is intended as a readable
     reference; practical codes tridiagonalize first.
 
@@ -236,10 +242,10 @@ def qr_algorithm(a, shift=False, tol=1e-10, max_iter=1000):
     a : array_like
         Symmetric input matrix.
     shift : bool, optional
-        Use the Rayleigh quotient shift (recommended).
+        Use the Wilkinson shift (recommended).
     tol : float, optional
-        Stop when the Frobenius norm of the off-diagonal part is at most
-        ``tol`` times the largest diagonal entry.
+        A subdiagonal entry ``t[i, i-1]`` counts as zero once it is at
+        most ``tol * (|t[i-1, i-1]| + |t[i, i]|)``.
     max_iter : int, optional
         Maximum number of QR steps.
 
@@ -251,16 +257,35 @@ def qr_algorithm(a, shift=False, tol=1e-10, max_iter=1000):
     a = _require_symmetric(a)
     t = a.copy()
     n = a.shape[0]
-    eye = np.eye(n)
-    for it in range(1, max_iter + 1):
-        mu = _wilkinson_shift(t) if shift else 0.0
-        q, r = householder_qr(t - mu * eye, mode="full")
-        t = r @ q + mu * eye
-        t = 0.5 * (t + t.T)
-        off = float(np.linalg.norm(np.tril(t, k=-1)))
-        scale = max(1.0, float(np.abs(np.diag(t)).max()))
-        if off <= tol * scale:
-            return np.sort(np.diag(t))
+    if n <= 1:
+        return np.array([t[0, 0]]) if n == 1 else np.array([])
+
+    def negligible(i):
+        return abs(t[i, i - 1]) <= tol * (
+            abs(t[i - 1, i - 1]) + abs(t[i, i])
+        )
+
+    iterations = 0
+    m = n  # the active block is t[p:m, p:m]
+    while m > 1 and iterations < max_iter:
+        # deflate converged trailing subdiagonals
+        while m > 1 and negligible(m - 1):
+            t[m - 1, m - 2] = 0.0
+            t[m - 2, m - 1] = 0.0
+            m -= 1
+        if m <= 1:
+            break
+        # p is the start of the unreduced trailing block
+        p = m - 1
+        while p > 0 and not negligible(p - 1):
+            p -= 1
+        block = t[p:m, p:m].copy()
+        size = m - p
+        mu = _wilkinson_shift(block) if shift else 0.0
+        q, r = householder_qr(block - mu * np.eye(size), mode="full")
+        block = r @ q + mu * np.eye(size)
+        t[p:m, p:m] = 0.5 * (block + block.T)
+        iterations += 1
     return np.sort(np.diag(t))
 
 
