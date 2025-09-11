@@ -28,10 +28,17 @@ from ..linalg import (
     cholesky,
     cholesky_solve,
     householder_qr,
+    svd,
 )
 from ..utils import as_float_array, require_vector, vandermonde
 
-__all__ = ["LstsqResult", "lstsq_normal", "lstsq_qr", "polyfit"]
+__all__ = [
+    "LstsqResult",
+    "lstsq_normal",
+    "lstsq_qr",
+    "lstsq_svd",
+    "polyfit",
+]
 
 
 @dataclass
@@ -176,3 +183,43 @@ def polyfit(x, y, degree):
             f"need at least degree + 1 = {degree + 1} points, got {x.size}"
         )
     return lstsq_qr(vandermonde(x, degree), y)
+
+
+def lstsq_svd(a, b, tol=None):
+    """Solve the least squares problem via the singular value decomposition.
+
+    The SVD route applies the pseudoinverse: singular values below the
+    cutoff are discarded instead of divided by. Unlike the normal
+    equations and QR, this also handles rank deficient matrices, where it
+    returns the minimum-norm minimizer. It is the most expensive of the
+    three and the most trustworthy.
+
+    Parameters
+    ----------
+    a : array_like
+        Coefficient matrix with shape ``(m, n)``, ``m >= n``.
+    b : array_like
+        Right-hand side of length ``m``.
+    tol : float, optional
+        Singular values at or below ``tol`` are treated as zero.
+        Defaults to ``max(m, n) * eps * sigma_max``.
+
+    Returns
+    -------
+    LstsqResult
+        With ``rank`` set to the number of singular values kept.
+    """
+    a, b = _validate_lstsq_inputs(a, b)
+    m, n = a.shape
+    u, s, vt = svd(a)
+    if tol is None:
+        tol = max(m, n) * np.finfo(float).eps * float(s[0]) if s.size else 0.0
+    keep = s > tol
+    s_inv = np.where(keep, 1.0 / np.maximum(s, 1e-300), 0.0)
+    x = (vt.T * s_inv) @ (u.T @ b)
+    return LstsqResult(
+        x=x,
+        residual_norm=float(np.linalg.norm(b - a @ x)),
+        rank=int(np.sum(keep)),
+        method="svd",
+    )
