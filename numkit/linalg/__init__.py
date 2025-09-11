@@ -15,7 +15,7 @@ from .eig import (
 )
 from .lu import determinant, inverse, lu_decompose, lu_solve, solve
 from .qr import gram_schmidt, householder_qr, qr_solve
-from .svd import svd
+from .svd import pinv, svd
 from .triangular import back_substitution, forward_substitution
 
 __all__ = [
@@ -33,6 +33,7 @@ __all__ = [
     "log_determinant_spd",
     "lu_decompose",
     "lu_solve",
+    "pinv",
     "power_iteration",
     "qr_algorithm",
     "qr_solve",

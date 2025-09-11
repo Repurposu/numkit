@@ -13,7 +13,7 @@ import numpy as np
 
 from ..utils import as_float_array
 
-__all__ = ["svd"]
+__all__ = ["pinv", "svd"]
 
 
 def svd(a, mode="reduced", tol=1e-12, max_sweeps=30):
@@ -134,3 +134,34 @@ def _svd_tall(a, tol, max_sweeps):
         else:
             u[:, j] = 0.0
     return u, s, v[:, order].T
+
+
+def pinv(a, tol=None):
+    """Moore-Penrose pseudoinverse computed from the SVD.
+
+    Inverting every nonzero singular value of ``A = U S V^T`` gives
+    ``A^+ = V S^+ U^T``. Singular values at or below ``tol`` are treated
+    as zero, which makes the pseudoinverse meaningful for rank deficient
+    matrices too: ``A^+ b`` is then the minimum-norm least squares
+    solution of ``A x = b``.
+
+    Parameters
+    ----------
+    a : array_like
+        Input matrix of shape ``(m, n)``.
+    tol : float, optional
+        Cutoff for singular values. Defaults to
+        ``max(m, n) * eps * sigma_max``.
+
+    Returns
+    -------
+    numpy.ndarray
+        The pseudoinverse, shape ``(n, m)``.
+    """
+    a = as_float_array(a, name="A")
+    m, n = a.shape
+    u, s, vt = svd(a)
+    if tol is None:
+        tol = max(m, n) * np.finfo(float).eps * float(s[0]) if s.size else 0.0
+    s_inv = np.where(s > tol, 1.0 / np.maximum(s, 1e-300), 0.0)
+    return (vt.T * s_inv) @ u.T
