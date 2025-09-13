@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from numkit.lstsq import lstsq_normal, lstsq_qr, polyfit
+from numkit.lstsq import lstsq_normal, lstsq_qr, lstsq_svd, polyfit
 
 
 def test_normal_equations_recover_exact_system():
@@ -101,3 +101,38 @@ def test_polyfit_input_errors():
         polyfit([1.0, 2.0], [1.0, 2.0], -1)
     with pytest.raises(ValueError):
         polyfit([1.0, 2.0], [1.0, 2.0], 2)
+
+
+def test_svd_lstsq_matches_numpy_full_rank():
+    rng = np.random.default_rng(5)
+    a = rng.standard_normal((8, 4))
+    b = rng.standard_normal(8)
+    expected, *_ = np.linalg.lstsq(a, b, rcond=None)
+    result = lstsq_svd(a, b)
+    np.testing.assert_allclose(result.x, expected, atol=1e-9)
+    assert result.rank == 4
+
+
+def test_svd_lstsq_handles_rank_deficiency():
+    # third column is the sum of the first two
+    rng = np.random.default_rng(6)
+    base = rng.standard_normal((6, 2))
+    a = np.column_stack([base, base[:, 0] + base[:, 1]])
+    b = rng.standard_normal(6)
+    result = lstsq_svd(a, b)
+    assert result.rank == 2
+    # still a minimizer: residual is orthogonal to the column space
+    np.testing.assert_allclose(
+        a.T @ (b - a @ result.x), np.zeros(3), atol=1e-9
+    )
+    # and among minimizers it has the smallest norm: compare with numpy
+    expected, *_ = np.linalg.lstsq(a, b, rcond=None)
+    assert np.linalg.norm(result.x) <= np.linalg.norm(expected) + 1e-9
+
+
+def test_svd_lstsq_exact_system():
+    rng = np.random.default_rng(7)
+    a = rng.standard_normal((5, 3))
+    x_true = np.array([1.0, -1.0, 2.0])
+    result = lstsq_svd(a, a @ x_true)
+    np.testing.assert_allclose(result.x, x_true, atol=1e-9)
