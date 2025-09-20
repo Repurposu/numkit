@@ -79,9 +79,8 @@ def norm_2(a):
     The spectral norm is the largest singular value of ``a``: the maximum
     factor by which the matrix can stretch a unit vector.
 
-    Computing it requires a singular value decomposition. For now we lean
-    on NumPy's SVD; once numkit has its own SVD implementation this should
-    switch over to it.
+    Computing it requires a singular value decomposition; this uses the
+    one-sided Jacobi SVD from :mod:`numkit.linalg`.
 
     Parameters
     ----------
@@ -93,8 +92,10 @@ def norm_2(a):
     float
         Largest singular value of ``a``.
     """
+    from ..linalg import svd
+
     a = as_float_array(a, name="A")
     if a.size == 0:
         raise ValueError("A must be non-empty")
-    s = np.linalg.svd(a, compute_uv=False)
+    _, s, _ = svd(a)
     return float(s[0])

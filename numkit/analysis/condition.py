@@ -77,10 +77,12 @@ def cond(a, p=2):
     ValueError
         If ``a`` is empty or ``p`` is unsupported.
     """
+    from ..linalg import svd
+
     a = as_float_array(a, name="A")
     if a.size == 0:
         raise ValueError("A must be non-empty")
-    s = np.linalg.svd(a, compute_uv=False)
+    _, s, _ = svd(a)
     smax, smin = float(s[0]), float(s[-1])
     tol = singular_value_tol(s, a.shape[0], a.shape[1])
     if p == 2:
@@ -117,9 +119,10 @@ def rank(a, tol=None):
     int
         Estimated numerical rank.
     """
+    from ..linalg import svd
+
     a = as_float_array(a, name="A")
-    # TODO: switch to the numkit SVD once it exists.
-    s = np.linalg.svd(a, compute_uv=False)
+    _, s, _ = svd(a)
     if s.size == 0:
         return 0
     if tol is None:
