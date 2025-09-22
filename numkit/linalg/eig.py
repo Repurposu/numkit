@@ -275,9 +275,10 @@ def qr_algorithm(a, shift=False, tol=1e-10, max_iter=1000):
             m -= 1
         if m <= 1:
             break
-        # p is the start of the unreduced trailing block
+        # p is the start of the unreduced trailing block: the smallest
+        # index such that t[p, p-1] is negligible (or p == 0)
         p = m - 1
-        while p > 0 and not negligible(p - 1):
+        while p > 0 and not negligible(p):
             p -= 1
         block = t[p:m, p:m].copy()
         size = m - p
