@@ -23,7 +23,10 @@ def test_singular_values_are_sqrt_of_gram_eigenvalues(m, n, seed):
     _, s, _ = svd(a)
     gram = a.T @ a
     eigvals, _ = eigh(gram)
-    expected = np.sqrt(np.maximum(eigvals, 0.0))[::-1]
+    # A^T A has n eigenvalues; only min(m, n) of them map to singular
+    # values of A when the matrix is wide
+    k = min(m, n)
+    expected = np.sqrt(np.maximum(eigvals, 0.0))[::-1][:k]
     np.testing.assert_allclose(s, expected, atol=1e-8)
 
 
