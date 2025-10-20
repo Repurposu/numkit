@@ -200,8 +200,12 @@ def test_eigh_diagonal_input():
     a = np.diag([5.0, -1.0, 3.0])
     eigvals, eigvecs = eigh(a)
     np.testing.assert_allclose(eigvals, [-1.0, 3.0, 5.0], atol=1e-10)
-    # columns must be the standard basis (up to signs), in eigval order
-    np.testing.assert_allclose(np.abs(eigvecs), np.eye(3), atol=1e-8)
+    # columns are basis vectors ordered by ascending eigenvalue:
+    # -1 -> e2, 3 -> e3, 5 -> e1
+    expected = np.array(
+        [[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
+    )
+    np.testing.assert_allclose(np.abs(eigvecs), expected, atol=1e-8)
 
 
 def test_eigh_hilbert():
