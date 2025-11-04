@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..utils import require_square
+from ..utils import require_square, require_symmetric
 from .lu import lu_decompose, lu_solve
 from .qr import householder_qr
 
@@ -47,10 +47,7 @@ class EigIterationResult:
 
 
 def _require_symmetric(a):
-    a = require_square(a)
-    if not np.allclose(a, a.T, rtol=1e-10, atol=1e-12):
-        raise ValueError("matrix must be symmetric")
-    return a
+    return require_symmetric(a)
 
 
 def power_iteration(a, tol=1e-8, max_iter=1000):

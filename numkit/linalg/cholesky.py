@@ -9,7 +9,7 @@ triangle of the matrix.
 
 import numpy as np
 
-from ..utils import require_square, require_vector
+from ..utils import require_square, require_symmetric, require_vector
 from .triangular import back_substitution, forward_substitution
 
 __all__ = ["cholesky", "cholesky_solve", "log_determinant_spd"]
@@ -39,9 +39,7 @@ def cholesky(a):
         point a matrix that is merely positive *semidefinite* (or very
         close to it) can.
     """
-    a = require_square(a)
-    if not np.allclose(a, a.T, rtol=1e-10, atol=1e-12):
-        raise ValueError("matrix must be symmetric")
+    a = require_symmetric(a)
     n = a.shape[0]
     scale = max(float(np.abs(a).max()), 1.0)
     tol = n * np.finfo(float).eps * scale

@@ -59,3 +59,16 @@ def require_same_rows(a, b, names=("A", "b")):
             f"{names[0]} has {a.shape[0]} rows but {names[1]} has "
             f"{b.shape[0]} entries"
         )
+
+
+def require_symmetric(a, name="A"):
+    """Validate that ``a`` is a square, symmetric matrix.
+
+    Symmetry is checked with a small tolerance
+    (``rtol=1e-10, atol=1e-12``) so that matrices produced by rounding
+    heavy computations still pass.
+    """
+    a = require_square(a, name=name)
+    if not np.allclose(a, a.T, rtol=1e-10, atol=1e-12):
+        raise ValueError(f"{name} must be symmetric")
+    return a

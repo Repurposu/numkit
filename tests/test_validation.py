@@ -55,3 +55,24 @@ def test_require_same_rows_passes_and_fails():
     require_same_rows(a, np.ones(3))
     with pytest.raises(ValueError, match="rows"):
         require_same_rows(a, np.ones(2))
+
+
+def test_require_symmetric_accepts_symmetric():
+    from numkit.utils import require_symmetric
+
+    a = np.array([[2.0, 1.0], [1.0, 3.0]])
+    np.testing.assert_allclose(require_symmetric(a), a)
+
+
+def test_require_symmetric_rejects_nonsymmetric():
+    from numkit.utils import require_symmetric
+
+    with pytest.raises(ValueError, match="symmetric"):
+        require_symmetric(np.array([[1.0, 2.0], [3.0, 4.0]]))
+
+
+def test_require_symmetric_rejects_rectangular():
+    from numkit.utils import require_symmetric
+
+    with pytest.raises(ValueError, match="square"):
+        require_symmetric(np.ones((2, 3)))

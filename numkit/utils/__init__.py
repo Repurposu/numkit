@@ -5,6 +5,7 @@ from .validation import (
     as_float_array,
     require_same_rows,
     require_square,
+    require_symmetric,
     require_vector,
 )
 
@@ -14,6 +15,7 @@ __all__ = [
     "random_spd",
     "require_same_rows",
     "require_square",
+    "require_symmetric",
     "require_vector",
     "tridiag",
     "vandermonde",
