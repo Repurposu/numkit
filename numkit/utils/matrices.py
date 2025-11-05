@@ -5,6 +5,20 @@ import numpy as np
 __all__ = ["hilbert", "random_spd", "tridiag", "vandermonde"]
 
 
+def _require_integer_size(value, name="n", minimum=1):
+    """Check that ``value`` is an integer at least ``minimum``.
+
+    ``numpy.arange`` silently truncates fractional bounds, which would
+    turn ``hilbert(2.5)`` into a 3x3 matrix without complaint.
+    """
+    if not isinstance(value, (int, np.integer)):
+        raise ValueError(f"{name} must be an integer, got {value!r}")
+    if value < minimum:
+        raise ValueError(
+            f"{name} must be at least {minimum}, got {value}"
+        )
+
+
 def hilbert(n):
     """Return the ``n x n`` Hilbert matrix.
 
@@ -23,8 +37,7 @@ def hilbert(n):
     numpy.ndarray
         The ``n x n`` Hilbert matrix.
     """
-    if n < 1:
-        raise ValueError(f"n must be positive, got {n}")
+    _require_integer_size(n)
     k = np.arange(n)
     return 1.0 / (k[:, None] + k[None, :] + 1)
 
@@ -52,8 +65,7 @@ def vandermonde(x, degree):
     x = np.asarray(x, dtype=float)
     if x.ndim != 1:
         raise ValueError(f"x must be 1-D, got shape {x.shape}")
-    if degree < 0:
-        raise ValueError(f"degree must be non-negative, got {degree}")
+    _require_integer_size(degree, name="degree", minimum=0)
     powers = np.arange(degree + 1)
     return x[:, None] ** powers[None, :]
 
@@ -122,8 +134,7 @@ def random_spd(n, rng=None, margin=1.0):
     numpy.ndarray
         A symmetric positive definite ``n x n`` matrix.
     """
-    if n < 1:
-        raise ValueError(f"n must be positive, got {n}")
+    _require_integer_size(n)
     rng = np.random.default_rng(rng)
     m = rng.standard_normal((n, n))
     return (m @ m.T) / n + margin * np.eye(n)

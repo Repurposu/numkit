@@ -106,3 +106,15 @@ def test_random_spd_rejects_bad_size():
 
     with pytest.raises(ValueError):
         random_spd(0)
+
+
+def test_builders_reject_fractional_sizes():
+    with pytest.raises(ValueError):
+        hilbert(2.5)
+    with pytest.raises(ValueError):
+        vandermonde([1.0, 2.0], 1.5)
+
+
+def test_builders_reject_non_integer_types():
+    with pytest.raises(ValueError):
+        hilbert("3")
