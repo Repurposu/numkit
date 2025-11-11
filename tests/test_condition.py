@@ -90,3 +90,29 @@ def test_rank_custom_tol():
     a = np.diag([1.0, 1e-12])
     assert rank(a) == 2
     assert rank(a, tol=1e-8) == 1
+
+
+def test_cond_cross_check_against_numpy():
+    rng = np.random.default_rng(21)
+    for _ in range(10):
+        n = rng.integers(2, 7)
+        a = rng.standard_normal((n, n)) + n * np.eye(n)
+        np.testing.assert_allclose(cond(a), np.linalg.cond(a, 2), rtol=1e-9)
+
+
+def test_cond_fro_cross_check_against_numpy():
+    rng = np.random.default_rng(22)
+    for _ in range(10):
+        n = rng.integers(2, 7)
+        a = rng.standard_normal((n, n)) + n * np.eye(n)
+        np.testing.assert_allclose(
+            cond(a, "fro"), np.linalg.cond(a, "fro"), rtol=1e-9
+        )
+
+
+def test_rank_cross_check_against_numpy():
+    rng = np.random.default_rng(23)
+    for _ in range(10):
+        shape = (int(rng.integers(2, 7)), int(rng.integers(2, 7)))
+        a = rng.standard_normal(shape)
+        assert rank(a) == np.linalg.matrix_rank(a)
