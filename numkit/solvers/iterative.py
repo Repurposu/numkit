@@ -246,10 +246,12 @@ def conjugate_gradient(a, b, x0=None, tol=1e-8, max_iter=None):
         alpha = rs / pap
         x = x + alpha * p
         r = r - alpha * ap
-        history.append(float(np.linalg.norm(r)))
+        # the next Rayleigh-style inner product doubles as the residual
+        # norm, so compute it once instead of walking r twice
+        rs_new = float(r @ r)
+        history.append(float(np.sqrt(rs_new)))
         if history[-1] <= cutoff:
             return IterativeResult(x, True, it, history)
-        rs_new = float(r @ r)
         p = r + (rs_new / rs) * p
         rs = rs_new
     return IterativeResult(x, False, max_iter, history)
