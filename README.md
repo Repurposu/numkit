@@ -1,5 +1,8 @@
 # numkit
 
+[![CI](https://github.com/Repurposu/numkit/actions/workflows/ci.yml/badge.svg)](https://github.com/Repurposu/numkit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 A numerical linear algebra toolkit built on NumPy.
 
 numkit implements the core algorithms of numerical linear algebra in
