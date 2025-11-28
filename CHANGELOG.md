@@ -3,7 +3,21 @@
 All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [1.0.0] - 2025-11-28
+
+First stable release.
+
+### Added
+- `numkit.solve`: top-level dispatcher choosing between Cholesky and LU
+  based on matrix structure.
+- `numkit.analysis.spectral_radius` for convergence analysis of
+  stationary iterations.
+- MIT license, packaging metadata, CI and CodeQL workflows, docs,
+  benchmarks and examples.
+
+### Changed
+- Version bumped to 1.0.0; the public API (function names and return
+  types listed in the README table) is considered stable from here on.
 
 ### Added
 - `numkit.analysis`: matrix norms (`norm_1`, `norm_2`, `norm_inf`,

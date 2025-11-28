@@ -7,7 +7,7 @@ to trust the results. It started as a study companion for a graduate
 numerical analysis course and grew into a small library.
 """
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 
 from numkit import analysis, linalg, lstsq, solvers, utils
 from numkit.linalg import determinant

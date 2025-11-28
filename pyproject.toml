@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "numkit"
-version = "0.1.0"
+version = "1.0.0"
 description = "A numerical linear algebra toolkit built on NumPy."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -12,7 +12,7 @@ license = {text = "MIT"}
 authors = [{name = "Luo Guanhong"}]
 keywords = ["linear algebra", "numerical methods", "numpy", "scientific computing"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Education",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
