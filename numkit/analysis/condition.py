@@ -10,9 +10,9 @@ functions here expose those tolerances instead of hiding them.
 
 import numpy as np
 
-from ..utils import as_float_array
+from ..utils import as_float_array, require_square
 
-__all__ = ["cond", "rank", "singular_value_tol"]
+__all__ = ["cond", "rank", "singular_value_tol", "spectral_radius"]
 
 
 def singular_value_tol(sigma, m, n):
@@ -128,3 +128,36 @@ def rank(a, tol=None):
     if tol is None:
         tol = singular_value_tol(s, a.shape[0], a.shape[1])
     return int(np.sum(s > tol))
+
+def spectral_radius(a):
+    """Return the spectral radius of a square matrix.
+
+    The spectral radius ``rho(A) = max |eigenvalue|`` governs the
+    convergence of stationary iterations: Jacobi or Gauss-Seidel
+    converge exactly when the spectral radius of their iteration matrix
+    is below one.
+
+    Symmetric matrices use the internal ``eigh``; the nonsymmetric case
+    falls back to NumPy's eigenvalues, since a general nonsymmetric
+    eigensolver is out of scope for numkit.
+
+    Parameters
+    ----------
+    a : array_like
+        Square input matrix.
+
+    Returns
+    -------
+    float
+        Largest absolute eigenvalue.
+    """
+    import numpy as _np
+
+    from ..linalg import eigh
+
+    a = require_square(a)
+    if _np.allclose(a, a.T, rtol=1e-10, atol=1e-12):
+        eigvals, _ = eigh(a)
+        return float(_np.max(_np.abs(eigvals)))
+    eigvals = _np.linalg.eigvals(a)
+    return float(_np.max(_np.abs(eigvals)))

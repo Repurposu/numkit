@@ -6,7 +6,7 @@ singular is it (condition number), and how many degrees of freedom does it
 really have (numerical rank).
 """
 
-from .condition import cond, rank, singular_value_tol
+from .condition import cond, rank, singular_value_tol, spectral_radius
 from .norms import norm_1, norm_2, norm_frobenius, norm_inf
 
 __all__ = [
@@ -17,4 +17,5 @@ __all__ = [
     "norm_inf",
     "rank",
     "singular_value_tol",
+    "spectral_radius",
 ]
